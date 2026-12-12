@@ -109,7 +109,6 @@ function renderCardHTML(card, clickable = false) {
   `;
 }
 
-
 // =========================================================
 // 5. LOBİ & ODA YÖNETİMİ
 // =========================================================
@@ -137,6 +136,7 @@ document.getElementById("btn-create-room").addEventListener("click", async () =>
     hands: {},
     trick: [], // [{ seat, card }]
     trickNumber: 1, // 1..13
+    heartBroken: false,
     handPoints: [0, 0, 0, 0],
     handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
     tricksWon: [0, 0, 0, 0],
@@ -270,6 +270,7 @@ async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
       hands,
       trick: [],
       trickNumber: 1,
+      heartBroken: false,
       handPoints: [0, 0, 0, 0],
       handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
       tricksWon: [0, 0, 0, 0]
@@ -295,6 +296,7 @@ async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
       hands,
       trick: [],
       trickNumber: 1,
+      heartBroken: false,
       handPoints: [0, 0, 0, 0],
       handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
       tricksWon: [0, 0, 0, 0]
@@ -310,6 +312,7 @@ async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
     hands,
     trick: [],
     trickNumber: 1,
+    heartBroken: false,
     handPoints: [0, 0, 0, 0],
     handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
     tricksWon: [0, 0, 0, 0],
@@ -338,12 +341,13 @@ function validateCardPlay(room, seatIndex, card) {
 
   // Yere ilk kart atılıyorsa:
   if (trick.length === 0) {
-    // Ceza oyunlarında (Kupa Almaz veya Rıfkı) elinde başka renk varsa ilk el kupa çıkılamaz
+    // Ceza oyunlarında (Kupa Almaz veya Rıfkı) kupa yere düşmediyse/çakılmadıysa
+    // ve elinde başka renk varsa ilk el kupa çıkılamaz
     if (!game.isTrump && (game.type === "no_hearts" || game.type === "rifki")) {
-      if (card.suit === "H") {
+      if (card.suit === "H" && !room.heartBroken) {
         const hasNonHeart = myCards.some(c => c.suit !== "H");
         if (hasNonHeart) {
-          return "Elinde başka renk varken Kupa ile başlayamazsın!";
+          return "Kupa yere düşmeden veya çakılmadan, elinde başka renk varken Kupa ile başlayamazsın!";
         }
       }
     }
@@ -406,19 +410,21 @@ async function playCard(cardId) {
 
   const updatedHand = myCards.filter(c => c.id !== cardId);
   const updatedTrick = [...(room.trick || []), { seat: mySeatIndex, card }];
+  const nextHeartBroken = Boolean(room.heartBroken) || card.suit === "H";
 
   // 4 kart tamamlanmadıysa sırayı sonraki oyuncuya geçir
   if (updatedTrick.length < 4) {
     await roomRef.update({
       [`hands/${mySeatIndex}`]: updatedHand,
       trick: updatedTrick,
+      heartBroken: nextHeartBroken,
       turnIndex: (mySeatIndex + 1) % 4
     });
     return;
   }
 
   // 4 kart tamamlandı -> Eli kimin aldığını ve puanı hesapla
-  await resolveTrick(room, updatedHand, updatedTrick);
+  await resolveTrick({ ...room, heartBroken: nextHeartBroken }, updatedHand, updatedTrick);
 }
 
 async function resolveTrick(room, updatedHand, trick) {
@@ -493,10 +499,13 @@ async function resolveTrick(room, updatedHand, trick) {
   const newTricksWon = [...(room.tricksWon || [0, 0, 0, 0])];
   newTricksWon[winner.seat] += 1;
 
+  const trickHasHeart = Boolean(room.heartBroken) || trick.some(t => t.card.suit === "H");
+
   // Önce son kartı masada kısa süre göstermek için güncelle
   await roomRef.update({
     [`hands/${mySeatIndex}`]: updatedHand,
     trick,
+    heartBroken: trickHasHeart,
     handPenaltyCards: newHandPenaltyCards,
     tricksWon: newTricksWon
   });
@@ -504,12 +513,13 @@ async function resolveTrick(room, updatedHand, trick) {
   setTimeout(async () => {
     // 13 el tamamlandı mı?
     if (room.trickNumber >= 13) {
-      await finishHand(room, newHandPoints);
+      await finishHand({ ...room, heartBroken: trickHasHeart }, newHandPoints);
     } else {
       await roomRef.update({
         trick: [],
         trickNumber: room.trickNumber + 1,
         turnIndex: winner.seat,
+        heartBroken: trickHasHeart,
         handPoints: newHandPoints
       });
     }
