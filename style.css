@@ -262,6 +262,51 @@ input, select {
   opacity: 0.7;
 }
 
+/* CEZA KARTI KÖŞE ROZETLERİ */
+.penalty-corners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.corner-badge {
+  width: 28px;
+  height: 24px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-bottom: none;
+  border-radius: 5px 5px 0 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 22px;
+  text-align: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+  user-select: none;
+}
+
+.corner-badge.red {
+  color: #dc2626;
+}
+
+.corner-badge.black {
+  color: #0f172a;
+}
+
+/* ALINAN EL SAYACI ROZETİ */
+.tricks-pill {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
 .middle-row {
   display: flex;
   justify-content: space-between;
