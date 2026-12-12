@@ -95,12 +95,15 @@ function sortHand(cards) {
 
 function renderCardHTML(card, clickable = false) {
   const isRed = card.suit === "H" || card.suit === "D";
+  const isCourt = card.rank === 11 || card.rank === 12 || card.rank === 13;
   const rLabel = RANK_LABELS[card.rank] || card.rank;
   const sSymbol = SUIT_SYMBOLS[card.suit];
+  const centerContent = isCourt ? `${rLabel}${sSymbol}` : sSymbol;
+
   return `
-    <div class="card ${isRed ? "red" : "black"}" ${clickable ? `data-card-id="${card.id}"` : ""}>
+    <div class="card ${isRed ? "red" : "black"} ${isCourt ? "court-card" : ""}" ${clickable ? `data-card-id="${card.id}"` : ""}>
       <div class="card-corner">${rLabel}${sSymbol}</div>
-      <div class="card-center">${sSymbol}</div>
+      <div class="card-center">${centerContent}</div>
       <div class="card-corner" style="text-align:right">${rLabel}${sSymbol}</div>
     </div>
   `;
