@@ -445,4 +445,23 @@ tfoot td { background: #0f172a; font-weight: 700; color: var(--accent); }
   border-radius: 4px;
   margin-left: 4px;
   font-weight: 800;
+
+  /* RESİMLİ KAĞITLAR (J, Q, K) VURGUSU */
+.card.court-card {
+  background: linear-gradient(165deg, #fffbeb 0%, #fef3c7 100%);
+  border: 2px solid #d97706;
+  box-shadow: 0 4px 10px rgba(217, 119, 6, 0.28);
+}
+
+.card.court-card.red {
+  border-color: #e11d48;
+  background: linear-gradient(165deg, #fff1f2 0%, #ffe4e6 100%);
+  box-shadow: 0 4px 10px rgba(225, 29, 72, 0.22);
+}
+
+.card.court-card .card-center {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
 }
