@@ -1,14 +1,6 @@
 // =========================================================
-// 1. FIREBASE YAPILANDIRMASI (Kendi proje bilgilerini gir)
+// 1. FIREBASE YAPILANDIRMASI
 // =========================================================
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: "AIzaSyA9heCIgSJdBhD5qqnA-GzNRC03MPXKr7U",
   authDomain: "superkanliking.firebaseapp.com",
@@ -20,9 +12,9 @@ const firebaseConfig = {
   measurementId: "G-4684Q87F8Y"
 };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
 
 // =========================================================
 // 2. SABİTLER & OYUN TANIMLARI
