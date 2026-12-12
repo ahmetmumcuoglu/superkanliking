@@ -522,6 +522,8 @@ async function resolveTrick(room, updatedHand, trick) {
   newTricksWon[winner.seat] += 1;
 
   const trickHasHeart = Boolean(room.heartBroken) || trick.some(t => t.card.suit === "H");
+  const rifkiTaken = !game.isTrump && game.type === "rifki" &&
+    trick.some(t => t.card.suit === "H" && t.card.rank === 13);
 
   // Önce son kartı masada kısa süre göstermek için güncelle
   await roomRef.update({
@@ -533,8 +535,8 @@ async function resolveTrick(room, updatedHand, trick) {
   });
 
   setTimeout(async () => {
-    // 13 el tamamlandı mı?
-    if (room.trickNumber >= 13) {
+    // Rıfkı alındıysa veya 13 el tamamlandıysa turu bitir
+    if (rifkiTaken || room.trickNumber >= 13) {
       await finishHand({ ...room, heartBroken: trickHasHeart }, newHandPoints);
     } else {
       await roomRef.update({
