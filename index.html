@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>King Online - Özel Oda</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Firebase SDK (Compat v10 - tek dosya kolay kurulum) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+</head>
+<body>
+  <!-- TOAST UYARI KUTUSU -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- 1. LOBİ EKRANI -->
+  <section id="lobby-screen" class="screen active">
+    <div class="lobby-card">
+      <h1>KING</h1>
+      <p class="subtitle">4 Kişilik Özel Masa</p>
+
+      <div class="form-group">
+        <label for="player-name">Oyuncu Adın</label>
+        <input type="text" id="player-name" maxlength="14" placeholder="Örn: Ahmet" />
+      </div>
+
+      <div class="lobby-split">
+        <!-- Oda Kur -->
+        <div class="lobby-box">
+          <h3>Yeni Oda Kur</h3>
+          <label for="game-mode">Oyun Modu</label>
+          <select id="game-mode">
+            <option value="standard">Standart Mod</option>
+            <option value="bloody">Kanlı Mod (2x Ceza & 2x Koz)</option>
+            <option value="super_bloody">Süper Kanlı Mod (Sıralı Seçim + 2x)</option>
+          </select>
+          <button id="btn-create-room" class="btn primary">Oda Oluştur</button>
+        </div>
+
+        <!-- Odaya Katıl / Yeniden Bağlan -->
+        <div class="lobby-box">
+          <h3>Odaya Katıl / Dön</h3>
+          <label for="room-code-input">Oda Numarası</label>
+          <input type="text" id="room-code-input" maxlength="6" placeholder="Örn: 4821" />
+          <button id="btn-join-room" class="btn secondary">Odaya Gir</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. BEKLEME ODASI -->
+  <section id="waiting-screen" class="screen">
+    <div class="lobby-card">
+      <h2>Oda Kodu: <span id="display-room-code" class="badge">----</span></h2>
+      <p id="display-room-mode" class="subtitle"></p>
+      <div id="waiting-players" class="player-slots"></div>
+      <p class="hint">4 oyuncu tamamlandığında oyun otomatik başlayacaktır. Bağlantısı kopan oyuncu aynı isim ve oda koduyla geri dönebilir.</p>
+    </div>
+  </section>
+
+  <!-- 3. OYUN MASASI -->
+  <section id="game-screen" class="screen">
+    <!-- Üst Bilgi Barı -->
+    <header class="top-bar">
+      <div class="top-left">
+        <span class="pill">Oda: <strong id="hud-room-code"></strong></span>
+        <span class="pill" id="hud-mode"></span>
+        <span class="pill">El: <strong id="hud-hand-no">1/20</strong></span>
+        <span class="pill active-game-pill" id="hud-current-game">Oyun Seçiliyor...</span>
+      </div>
+      <div class="top-right">
+        <button id="btn-open-scoreboard" class="btn small">Puan Tablosu</button>
+      </div>
+    </header>
+
+    <!-- Sabit Sıralı Oyun Listesi (Kanlı / Süper Kanlı) -->
+    <div id="sequence-tracker" class="sequence-tracker hidden"></div>
+
+    <!-- Durum / Sıra Mesajı -->
+    <div id="status-banner" class="status-banner">Oyun hazırlanıyor...</div>
+
+    <!-- Masa Alanı -->
+    <main class="table-area">
+      <!-- Üst Oyuncu (Karşı) -->
+      <div id="seat-top" class="seat seat-top"></div>
+
+      <!-- Orta Satır: Sol Oyuncu - Merkez Masa - Sağ Oyuncu -->
+      <div class="middle-row">
+        <div id="seat-left" class="seat seat-left"></div>
+
+        <div class="center-felt">
+          <div id="trick-top" class="trick-slot slot-top"></div>
+          <div id="trick-left" class="trick-slot slot-left"></div>
+          <div id="trick-right" class="trick-slot slot-right"></div>
+          <div id="trick-bottom" class="trick-slot slot-bottom"></div>
+        </div>
+
+        <div id="seat-right" class="seat seat-right"></div>
+      </div>
+
+      <!-- Alt Oyuncu (Ben) -->
+      <div class="bottom-area">
+        <div id="seat-bottom" class="seat-bottom-info"></div>
+        <div id="my-hand" class="my-hand"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- SEÇİM MODALI (Ceza / Koz Seçimi & Sıralı Seçim) -->
+  <div id="selection-modal" class="modal hidden">
+    <div class="modal-content">
+      <h3 id="modal-title">Oyun Seç</h3>
+      <p id="modal-desc" class="modal-desc"></p>
+      <div id="modal-history" class="modal-history"></div>
+      <div id="modal-options" class="modal-options"></div>
+    </div>
+  </div>
+
+  <!-- PUAN TABLOSU POP-UP -->
+  <div id="scoreboard-modal" class="modal hidden">
+    <div class="modal-content scoreboard-box">
+      <div class="modal-header">
+        <h3>Puan Tablosu</h3>
+        <button id="btn-close-scoreboard" class="btn small danger">Kapat</button>
+      </div>
+      <div class="table-wrapper">
+        <table id="scoreboard-table">
+          <thead></thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
