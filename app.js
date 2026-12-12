@@ -1,0 +1,931 @@
+// =========================================================
+// 1. FIREBASE YAPILANDIRMASI (Kendi proje bilgilerini gir)
+// =========================================================
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyA9heCIgSJdBhD5qqnA-GzNRC03MPXKr7U",
+  authDomain: "superkanliking.firebaseapp.com",
+  databaseURL: "https://superkanliking-default-rtdb.firebaseio.com",
+  projectId: "superkanliking",
+  storageBucket: "superkanliking.firebasestorage.app",
+  messagingSenderId: "102287723362",
+  appId: "1:102287723362:web:58ef35b412096dfb43ba3b",
+  measurementId: "G-4684Q87F8Y"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+
+// =========================================================
+// 2. SABİTLER & OYUN TANIMLARI
+// =========================================================
+const SUITS = ["S", "H", "D", "C"]; // Maça, Kupa, Karo, Sinek
+const SUIT_SYMBOLS = { S: "♠", H: "♥", D: "♦", C: "♣" };
+const SUIT_NAMES = { S: "Maça", H: "Kupa", D: "Karo", C: "Sinek" };
+const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; // 11:J, 12:Q, 13:K, 14:A
+const RANK_LABELS = { 11: "J", 12: "Q", 13: "K", 14: "A" };
+
+const PENALTY_GAMES = {
+  no_hearts: { id: "no_hearts", label: "Kupa Almaz", maxQuota: 2 },
+  no_men:    { id: "no_men",    label: "Erkek Almaz", maxQuota: 2 },
+  no_queens: { id: "no_queens", label: "Kız Almaz",   maxQuota: 2 },
+  rifki:     { id: "rifki",     label: "Rıfkı (K♥)",  maxQuota: 2 },
+  last_two:  { id: "last_two",  label: "Son İki",     maxQuota: 2 },
+  no_tricks: { id: "no_tricks", label: "El Almaz",    maxQuota: 2 }
+};
+
+const TRUMP_GAMES = {
+  trump_S: { id: "trump_S", label: "Koz Maça ♠", suit: "S" },
+  trump_H: { id: "trump_H", label: "Koz Kupa ♥", suit: "H" },
+  trump_D: { id: "trump_D", label: "Koz Karo ♦", suit: "D" },
+  trump_C: { id: "trump_C", label: "Koz Sinek ♣", suit: "C" }
+};
+
+const MODE_LABELS = {
+  standard: "Standart Mod",
+  bloody: "Kanlı Mod",
+  super_bloody: "Süper Kanlı Mod"
+};
+
+// =========================================================
+// 3. YEREL DURUM (LOCAL STATE)
+// =========================================================
+let myRoomCode = null;
+let mySeatIndex = null;
+let myName = "";
+let roomRef = null;
+let currentRoomData = null;
+
+// =========================================================
+// 4. YARDIMCI FONKSİYONLAR
+// =========================================================
+function showToast(msg) {
+  const toast = document.getElementById("toast");
+  toast.textContent = msg;
+  toast.classList.remove("hidden");
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => toast.classList.add("hidden"), 3200);
+}
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function createDeck() {
+  const deck = [];
+  for (const suit of SUITS) {
+    for (const rank of RANKS) {
+      deck.push({ suit, rank, id: `${suit}_${rank}` });
+    }
+  }
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function sortHand(cards) {
+  const order = { S: 0, H: 1, C: 2, D: 3 };
+  return [...cards].sort((a, b) => {
+    if (order[a.suit] !== order[b.suit]) return order[a.suit] - order[b.suit];
+    return b.rank - a.rank;
+  });
+}
+
+function renderCardHTML(card, clickable = false) {
+  const isRed = card.suit === "H" || card.suit === "D";
+  const rLabel = RANK_LABELS[card.rank] || card.rank;
+  const sSymbol = SUIT_SYMBOLS[card.suit];
+  return `
+    <div class="card ${isRed ? "red" : "black"}" ${clickable ? `data-card-id="${card.id}"` : ""}>
+      <div class="card-corner">${rLabel}${sSymbol}</div>
+      <div class="card-center">${sSymbol}</div>
+      <div class="card-corner" style="text-align:right">${rLabel}${sSymbol}</div>
+    </div>
+  `;
+}
+
+// =========================================================
+// 5. LOBİ & ODA YÖNETİMİ
+// =========================================================
+document.getElementById("btn-create-room").addEventListener("click", async () => {
+  const name = document.getElementById("player-name").value.trim();
+  const mode = document.getElementById("game-mode").value;
+  if (!name) return showToast("Lütfen oyuncu adını gir.");
+
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  const initialData = {
+    code,
+    mode,
+    status: "waiting", // waiting | draft_penalties | draft_trumps | select_game | playing | finished
+    players: {
+      0: { name, online: true, penaltiesUsed: 0, trumpsUsed: 0 }
+    },
+    handNumber: 1, // 1..20
+    dealerIndex: 0,
+    selectorIndex: 0,
+    turnIndex: 0,
+    currentGame: null, // { type, label, selectorIndex, isTrump, trumpSuit }
+    plannedPenalties: [], // Süper kanlı 12 ceza listesi
+    plannedTrumps: [],    // Kanlı & Süper kanlı 8 koz listesi
+    penaltyCounts: { no_hearts: 0, no_men: 0, no_queens: 0, rifki: 0, last_two: 0, no_tricks: 0 },
+    hands: {},
+    trick: [], // [{ seat, card }]
+    trickNumber: 1, // 1..13
+    handPoints: [0, 0, 0, 0],
+    scoreboard: [] // [{ handNo, gameLabel, selectorIndex, is2x, points: [p0,p1,p2,p3] }]
+  };
+
+  await db.ref(`rooms/${code}`).set(initialData);
+  connectToRoom(code, 0, name);
+});
+
+document.getElementById("btn-join-room").addEventListener("click", async () => {
+  const name = document.getElementById("player-name").value.trim();
+  const code = document.getElementById("room-code-input").value.trim();
+  if (!name || !code) return showToast("Oyuncu adı ve oda numarası gerekli.");
+
+  const snap = await db.ref(`rooms/${code}`).once("value");
+  if (!snap.exists()) return showToast("Bu numaraya ait oda bulunamadı.");
+
+  const room = snap.val();
+  const players = room.players || {};
+
+  // 1) Kopan oyuncu geri dönüyor mu? (İsim eşleşmesi)
+  for (let i = 0; i < 4; i++) {
+    if (players[i] && players[i].name.toLowerCase() === name.toLowerCase()) {
+      await db.ref(`rooms/${code}/players/${i}/online`).set(true);
+      return connectToRoom(code, i, players[i].name);
+    }
+  }
+
+  // 2) Yeni oyuncu boş koltuğa oturuyor
+  if (room.status !== "waiting") {
+    return showToast("Oyun başlamış. Sadece kopan oyuncu kendi adıyla geri dönebilir.");
+  }
+
+  let freeSeat = -1;
+  for (let i = 0; i < 4; i++) {
+    if (!players[i]) { freeSeat = i; break; }
+  }
+  if (freeSeat === -1) return showToast("Oda dolu (4/4).");
+
+  await db.ref(`rooms/${code}/players/${freeSeat}`).set({
+    name,
+    online: true,
+    penaltiesUsed: 0,
+    trumpsUsed: 0
+  });
+
+  connectToRoom(code, freeSeat, name);
+});
+
+function connectToRoom(code, seatIndex, name) {
+  myRoomCode = code;
+  mySeatIndex = seatIndex;
+  myName = name;
+
+  // Bağlantı kopunca online=false işaretle
+  const onlineRef = db.ref(`rooms/${code}/players/${seatIndex}/online`);
+  onlineRef.onDisconnect().set(false);
+
+  roomRef = db.ref(`rooms/${code}`);
+  roomRef.on("value", (snapshot) => {
+    const data = snapshot.val();
+    if (!data) return;
+    currentRoomData = data;
+    handleRoomUpdate(data);
+  });
+}
+
+// =========================================================
+// 6. ODA DURUM YÖNETİMİ & AKIŞ KONTROLÜ
+// =========================================================
+async function handleRoomUpdate(room) {
+  const players = room.players || {};
+  const playerCount = Object.keys(players).length;
+
+  // Bekleme ekranı
+  if (room.status === "waiting") {
+    showScreen("waiting-screen");
+    document.getElementById("display-room-code").textContent = room.code;
+    document.getElementById("display-room-mode").textContent = MODE_LABELS[room.mode];
+
+    const slotsEl = document.getElementById("waiting-players");
+    slotsEl.innerHTML = "";
+    for (let i = 0; i < 4; i++) {
+      const p = players[i];
+      slotsEl.innerHTML += `<div class="slot-item ${p ? "filled" : ""}">
+        ${p ? `${i + 1}. ${p.name}` : `${i + 1}. Koltuk Bekleniyor...`}
+      </div>`;
+    }
+
+    // 4 kişi tamamlandıysa Oda Kurucusu (0. koltuk) oyunu başlatır
+    if (playerCount === 4 && mySeatIndex === 0) {
+      if (room.mode === "super_bloody") {
+        await roomRef.update({ status: "draft_penalties", selectorIndex: 0 });
+      } else {
+        await dealCardsAndStartSelection(room, 1, 0);
+      }
+    }
+    return;
+  }
+
+  // Oyun ekranı
+  showScreen("game-screen");
+  renderGameUI(room);
+}
+
+async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
+  const deck = createDeck();
+  const hands = {
+    0: sortHand(deck.slice(0, 13)),
+    1: sortHand(deck.slice(13, 26)),
+    2: sortHand(deck.slice(26, 39)),
+    3: sortHand(deck.slice(39, 52))
+  };
+
+  // Süper Kanlı'da ilk 12 el ceza listesi hazırdır
+  if (room.mode === "super_bloody" && handNumber <= 12) {
+    const planned = room.plannedPenalties[handNumber - 1];
+    await roomRef.update({
+      status: "playing",
+      handNumber,
+      selectorIndex: planned.selectorIndex,
+      turnIndex: planned.selectorIndex,
+      currentGame: {
+        type: planned.type,
+        label: planned.label,
+        selectorIndex: planned.selectorIndex,
+        isTrump: false,
+        trumpSuit: null
+      },
+      hands,
+      trick: [],
+      trickNumber: 1,
+      handPoints: [0, 0, 0, 0]
+    });
+    return;
+  }
+
+  // Kanlı & Süper Kanlı'da 13..20. eller koz listesi hazırdır
+  if ((room.mode === "bloody" || room.mode === "super_bloody") && handNumber >= 13) {
+    const planned = room.plannedTrumps[handNumber - 13];
+    await roomRef.update({
+      status: "playing",
+      handNumber,
+      selectorIndex: planned.selectorIndex,
+      turnIndex: planned.selectorIndex,
+      currentGame: {
+        type: planned.type,
+        label: planned.label,
+        selectorIndex: planned.selectorIndex,
+        isTrump: true,
+        trumpSuit: planned.suit
+      },
+      hands,
+      trick: [],
+      trickNumber: 1,
+      handPoints: [0, 0, 0, 0]
+    });
+    return;
+  }
+
+  // Diğer durumlarda (Standart mod veya Kanlı ilk 12 el) sıra gelen oyuncu seçim yapar
+  await roomRef.update({
+    status: "select_game",
+    handNumber,
+    selectorIndex,
+    hands,
+    trick: [],
+    trickNumber: 1,
+    handPoints: [0, 0, 0, 0],
+    currentGame: null
+  });
+}
+
+// =========================================================
+// 7. KART OYNAMA KURALLARI & HATA UYARILARI
+// =========================================================
+function validateCardPlay(room, seatIndex, card) {
+  const players = room.players || {};
+  // Herhangi bir oyuncu çevrimdışıysa bekle
+  for (let i = 0; i < 4; i++) {
+    if (!players[i] || !players[i].online) {
+      return "Bağlantısı kopan oyuncunun odaya dönmesi bekleniyor.";
+    }
+  }
+
+  if (room.status !== "playing") return "Şu an kart atma aşamasında değiliz.";
+  if (room.turnIndex !== seatIndex) return "Sıra sende değil!";
+
+  const myCards = (room.hands && room.hands[seatIndex]) || [];
+  const trick = room.trick || [];
+  const game = room.currentGame;
+
+  // Yere ilk kart atılıyorsa:
+  if (trick.length === 0) {
+    // Ceza oyunlarında (Kupa Almaz veya Rıfkı) elinde başka renk varsa ilk el kupa çıkılamaz
+    if (!game.isTrump && (game.type === "no_hearts" || game.type === "rifki")) {
+      if (card.suit === "H") {
+        const hasNonHeart = myCards.some(c => c.suit !== "H");
+        if (hasNonHeart) {
+          return "Elinde başka renk varken Kupa ile başlayamazsın!";
+        }
+      }
+    }
+    return null; // Geçerli
+  }
+
+  // Yerde kart varsa:
+  const leadCard = trick[0].card;
+  const leadSuit = leadCard.suit;
+  const hasLeadSuit = myCards.some(c => c.suit === leadSuit);
+
+  // 1) Yere atılan renkten elinde varsa o rengi atmak zorundasın
+  if (hasLeadSuit) {
+    if (card.suit !== leadSuit) {
+      return `Yere ${SUIT_NAMES[leadSuit]} oynandı, elindeki ${SUIT_NAMES[leadSuit]} kartını atmalısın!`;
+    }
+
+    // YÜKSELTME KURALI:
+    // Sadece koz ellerinde, yere ilk kart olarak KOZ atıldığında yükseltmek mecbur!
+    if (game.isTrump && leadSuit === game.trumpSuit) {
+      const highestTrumpOnTable = Math.max(
+        ...trick.filter(t => t.card.suit === game.trumpSuit).map(t => t.card.rank)
+      );
+      const hasHigherTrump = myCards.some(
+        c => c.suit === game.trumpSuit && c.rank > highestTrumpOnTable
+      );
+      if (hasHigherTrump && card.rank <= highestTrumpOnTable) {
+        return "Koz oyununda yere ilk koz atıldığında elindeki daha büyük kozla yükseltmek zorundasın!";
+      }
+    }
+
+    return null;
+  }
+
+  // 2) Yere atılan renkten elinde YOKSA:
+  // Koz oyunundaysak ve elinde koz varsa çakmak zorunlu (ancak çakarken yükseltme mecbur değil!)
+  if (game.isTrump) {
+    const hasTrump = myCards.some(c => c.suit === game.trumpSuit);
+    if (hasTrump && card.suit !== game.trumpSuit) {
+      return `Elinde ${SUIT_NAMES[leadSuit]} kalmadığı için ${SUIT_NAMES[game.trumpSuit]} (koz) ile çakmalısın!`;
+    }
+  }
+
+  return null;
+}
+
+async function playCard(cardId) {
+  const room = currentRoomData;
+  if (!room) return;
+
+  const myCards = (room.hands && room.hands[mySeatIndex]) || [];
+  const card = myCards.find(c => c.id === cardId);
+  if (!card) return;
+
+  const error = validateCardPlay(room, mySeatIndex, card);
+  if (error) {
+    showToast(error);
+    return;
+  }
+
+  const updatedHand = myCards.filter(c => c.id !== cardId);
+  const updatedTrick = [...(room.trick || []), { seat: mySeatIndex, card }];
+
+  // 4 kart tamamlanmadıysa sırayı sonraki oyuncuya geçir
+  if (updatedTrick.length < 4) {
+    await roomRef.update({
+      [`hands/${mySeatIndex}`]: updatedHand,
+      trick: updatedTrick,
+      turnIndex: (mySeatIndex + 1) % 4
+    });
+    return;
+  }
+
+  // 4 kart tamamlandı -> Eli kimin aldığını ve puanı hesapla
+  await resolveTrick(room, updatedHand, updatedTrick);
+}
+
+async function resolveTrick(room, updatedHand, trick) {
+  const game = room.currentGame;
+  const leadSuit = trick[0].card.suit;
+
+  let winner = trick[0];
+  for (let i = 1; i < trick.length; i++) {
+    const current = trick[i];
+    if (game.isTrump) {
+      if (current.card.suit === game.trumpSuit && winner.card.suit !== game.trumpSuit) {
+        winner = current;
+      } else if (current.card.suit === winner.card.suit && current.card.rank > winner.card.rank) {
+        winner = current;
+      }
+    } else {
+      if (current.card.suit === leadSuit && current.card.rank > winner.card.rank) {
+        winner = current;
+      }
+    }
+  }
+
+  // Bu 4 kartlık elin puanını hesapla
+  let trickPoints = 0;
+  if (game.isTrump) {
+    trickPoints = 50;
+  } else {
+    if (game.type === "no_tricks") trickPoints = -50;
+    if (game.type === "no_hearts") {
+      trickPoints = trick.filter(t => t.card.suit === "H").length * -30;
+    }
+    if (game.type === "no_men") {
+      trickPoints = trick.filter(t => t.card.rank === 11 || t.card.rank === 13).length * -60;
+    }
+    if (game.type === "no_queens") {
+      trickPoints = trick.filter(t => t.card.rank === 12).length * -100;
+    }
+    if (game.type === "rifki") {
+      const hasRifki = trick.some(t => t.card.suit === "H" && t.card.rank === 13);
+      if (hasRifki) trickPoints = -320;
+    }
+    if (game.type === "last_two") {
+      if (room.trickNumber === 12 || room.trickNumber === 13) trickPoints = -180;
+    }
+  }
+
+  const newHandPoints = [...(room.handPoints || [0, 0, 0, 0])];
+  newHandPoints[winner.seat] += trickPoints;
+
+  // Önce son kartı masada kısa süre göstermek için güncelle
+  await roomRef.update({
+    [`hands/${mySeatIndex}`]: updatedHand,
+    trick
+  });
+
+  setTimeout(async () => {
+    // 13 el tamamlandı mı?
+    if (room.trickNumber >= 13) {
+      await finishHand(room, newHandPoints);
+    } else {
+      await roomRef.update({
+        trick: [],
+        trickNumber: room.trickNumber + 1,
+        turnIndex: winner.seat,
+        handPoints: newHandPoints
+      });
+    }
+  }, 1100);
+}
+
+async function finishHand(room, rawPoints) {
+  const game = room.currentGame;
+  const is2xMode = room.mode === "bloody" || room.mode === "super_bloody";
+
+  // Kanlı ve Süper Kanlı'da oyunu seçen oyuncunun kendi turundaki puanı 2x olur
+  const finalPoints = rawPoints.map((pts, idx) => {
+    if (is2xMode && idx === game.selectorIndex) {
+      return pts * 2;
+    }
+    return pts;
+  });
+
+  const scoreboard = [...(room.scoreboard || [])];
+  scoreboard.push({
+    handNo: room.handNumber,
+    gameLabel: game.label,
+    selectorIndex: game.selectorIndex,
+    is2x: is2xMode,
+    points: finalPoints
+  });
+
+  const nextHandNo = room.handNumber + 1;
+
+  // 20 el bittiyse oyun biter
+  if (nextHandNo > 20) {
+    await roomRef.update({
+      scoreboard,
+      trick: [],
+      status: "finished"
+    });
+    return;
+  }
+
+  // Kanlı ve Süper Kanlı'da 12 ceza bittiğinde (13. ele geçmeden önce) 8 turluk koz seçimi başlar!
+  if ((room.mode === "bloody" || room.mode === "super_bloody") && nextHandNo === 13) {
+    await roomRef.update({
+      scoreboard,
+      trick: [],
+      handNumber: 13,
+      status: "draft_trumps",
+      selectorIndex: 0
+    });
+    return;
+  }
+
+  const nextSelector = (room.selectorIndex + 1) % 4;
+  await roomRef.update({ scoreboard, trick: [] });
+  await dealCardsAndStartSelection(
+    { ...room, scoreboard },
+    nextHandNo,
+    nextSelector
+  );
+}
+
+// =========================================================
+// 8. ARAYÜZ (UI) & SEÇİM MODALLARI RENDER
+// =========================================================
+function renderGameUI(room) {
+  const players = room.players || {};
+
+  // Üst Bar
+  document.getElementById("hud-room-code").textContent = room.code;
+  document.getElementById("hud-mode").textContent = MODE_LABELS[room.mode];
+  document.getElementById("hud-hand-no").textContent = `${Math.min(room.handNumber, 20)}/20`;
+  document.getElementById("hud-current-game").textContent = room.currentGame
+    ? `${room.currentGame.label} (${players[room.currentGame.selectorIndex]?.name})`
+    : "Seçim Aşaması";
+
+  // Sabit Sıralı Oyun Şeridi (Kanlı & Süper Kanlı)
+  renderSequenceTracker(room);
+
+  // Koltuk Yerleşimi (Ben her zaman altta)
+  const seatMap = {
+    bottom: mySeatIndex,
+    right: (mySeatIndex + 1) % 4,
+    top: (mySeatIndex + 2) % 4,
+    left: (mySeatIndex + 3) % 4
+  };
+
+  ["top", "left", "right"].forEach(pos => {
+    const sIdx = seatMap[pos];
+    const p = players[sIdx];
+    const cardCount = (room.hands && room.hands[sIdx]) ? room.hands[sIdx].length : 0;
+    const isTurn = room.status === "playing" && room.turnIndex === sIdx;
+    document.getElementById(`seat-${pos}`).innerHTML = `
+      <div class="player-badge ${isTurn ? "turn" : ""} ${!p?.online ? "offline" : ""}">
+        <div><strong>${p?.name || "?"}</strong> ${!p?.online ? "(Koptu)" : ""}</div>
+        <div style="font-size:0.75rem;color:#cbd5e1;">Kart: ${cardCount} | El Puanı: ${room.handPoints?.[sIdx] ?? 0}</div>
+      </div>
+    `;
+  });
+
+  const me = players[mySeatIndex];
+  const isMyTurn = room.status === "playing" && room.turnIndex === mySeatIndex;
+  document.getElementById("seat-bottom").innerHTML = `
+    <div class="player-badge ${isMyTurn ? "turn" : ""}">
+      <strong>${me?.name} (Sen)</strong> — Bu El Puanın: ${room.handPoints?.[mySeatIndex] ?? 0}
+    </div>
+  `;
+
+  // Merkez Masa Kartları
+  ["top", "left", "right", "bottom"].forEach(pos => {
+    const sIdx = seatMap[pos];
+    const played = (room.trick || []).find(t => t.seat === sIdx);
+    document.getElementById(`trick-${pos}`).innerHTML = played ? renderCardHTML(played.card, false) : "";
+  });
+
+  // Kendi Kartlarım (Hepsi aynı parlaklıkta görünür, kural dışı tıklanırsa hata verir)
+  const myHandEl = document.getElementById("my-hand");
+  const myCards = (room.hands && room.hands[mySeatIndex]) || [];
+  myHandEl.innerHTML = myCards.map(c => renderCardHTML(c, true)).join("");
+  myHandEl.querySelectorAll(".card").forEach(el => {
+    el.addEventListener("click", () => playCard(el.dataset.cardId));
+  });
+
+  // Durum Banner & Modallar
+  updateBannerAndModals(room);
+}
+
+function renderSequenceTracker(room) {
+  const tracker = document.getElementById("sequence-tracker");
+  const players = room.players || {};
+
+  // Süper Kanlı: 1..12. ellerde 12 ceza listesi sabit görünür
+  if (room.mode === "super_bloody" && room.handNumber <= 12 && room.plannedPenalties?.length) {
+    tracker.classList.remove("hidden");
+    tracker.innerHTML = room.plannedPenalties.map((item, idx) => {
+      const handNo = idx + 1;
+      const cls = handNo < room.handNumber ? "done" : handNo === room.handNumber ? "current" : "";
+      return `<span class="seq-item ${cls}">${handNo}. ${item.label} (${players[item.selectorIndex]?.name})</span>`;
+    }).join("");
+    return;
+  }
+
+  // Kanlı & Süper Kanlı: 13..20. ellerde 8 koz listesi sabit görünür
+  if ((room.mode === "bloody" || room.mode === "super_bloody") && room.handNumber >= 13 && room.plannedTrumps?.length) {
+    tracker.classList.remove("hidden");
+    tracker.innerHTML = room.plannedTrumps.map((item, idx) => {
+      const handNo = 13 + idx;
+      const cls = handNo < room.handNumber ? "done" : handNo === room.handNumber ? "current" : "";
+      return `<span class="seq-item ${cls}">${idx + 1}. ${item.label} (${players[item.selectorIndex]?.name})</span>`;
+    }).join("");
+    return;
+  }
+
+  tracker.classList.add("hidden");
+}
+
+function updateBannerAndModals(room) {
+  const banner = document.getElementById("status-banner");
+  const modal = document.getElementById("selection-modal");
+  const players = room.players || {};
+
+  if (room.status === "finished") {
+    modal.classList.add("hidden");
+    banner.textContent = "Oyun Bitti! Sonuçları görmek için Puan Tablosuna tıklayın.";
+    document.getElementById("scoreboard-modal").classList.remove("hidden");
+    renderScoreboard(room);
+    return;
+  }
+
+  // 1) SÜPER KANLI BAŞLANGIÇ: 12 CEZA SIRALI SEÇİMİ
+  if (room.status === "draft_penalties") {
+    const selIdx = room.selectorIndex;
+    const selName = players[selIdx]?.name;
+    banner.textContent = `Süper Kanlı Ceza Sıralaması Belirleniyor — Sıra: ${selName}`;
+
+    if (selIdx === mySeatIndex) {
+      openDraftPenaltyModal(room);
+    } else {
+      modal.classList.add("hidden");
+    }
+    return;
+  }
+
+  // 2) KANLI & SÜPER KANLI 13. EL ÖNCESİ: 8 KOZ SIRALI SEÇİMİ
+  if (room.status === "draft_trumps") {
+    const selIdx = room.selectorIndex;
+    const selName = players[selIdx]?.name;
+    banner.textContent = `8 Turluk Koz Sıralaması Belirleniyor — Sıra: ${selName}`;
+
+    if (selIdx === mySeatIndex) {
+      openDraftTrumpModal(room);
+    } else {
+      modal.classList.add("hidden");
+    }
+    return;
+  }
+
+  // 3) TEKİL OYUN SEÇİMİ (Standart Mod veya Kanlı Mod Ceza Seçimi)
+  if (room.status === "select_game") {
+    const selIdx = room.selectorIndex;
+    const selName = players[selIdx]?.name;
+    banner.textContent = `${room.handNumber}. El Oyununu Seçen: ${selName}`;
+
+    if (selIdx === mySeatIndex) {
+      openSingleGameSelectModal(room);
+    } else {
+      modal.classList.add("hidden");
+    }
+    return;
+  }
+
+  // 4) OYNANIŞ DURUMU
+  modal.classList.add("hidden");
+  const turnName = players[room.turnIndex]?.name;
+  banner.textContent = room.turnIndex === mySeatIndex
+    ? "Sıra SENDE! Bir kart oyna."
+    : `Sıra ${turnName} oyuncusunda...`;
+}
+
+// Süper Kanlı: 12 Ceza Seçim Modalı (Her oyuncu sırayla 3 kez seçer)
+function openDraftPenaltyModal(room) {
+  const modal = document.getElementById("selection-modal");
+  const planned = room.plannedPenalties || [];
+  const counts = room.penaltyCounts || {};
+  const players = room.players || {};
+
+  document.getElementById("modal-title").textContent = `Ceza Oyunu Seç (${planned.length + 1}/12)`;
+  document.getElementById("modal-desc").textContent =
+    "Süper Kanlı Mod: Kendi seçtiğin ceza elinde yediğin cezalar 2x yazılır.";
+
+  document.getElementById("modal-history").innerHTML = planned.map((p, i) =>
+    `<span class="seq-item">${i + 1}. ${p.label} (${players[p.selectorIndex]?.name})</span>`
+  ).join("");
+
+  const optsEl = document.getElementById("modal-options");
+  optsEl.innerHTML = "";
+
+  Object.values(PENALTY_GAMES).forEach(g => {
+    const used = counts[g.id] || 0;
+    if (used < g.maxQuota) {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.textContent = `${g.label} (Kalan: ${g.maxQuota - used})`;
+      btn.onclick = async () => {
+        const nextPlanned = [...planned, { type: g.id, label: g.label, selectorIndex: mySeatIndex }];
+        const nextCounts = { ...counts, [g.id]: used + 1 };
+
+        if (nextPlanned.length >= 12) {
+          // 12 ceza tamamlandı, 1. ele geç
+          await roomRef.update({
+            plannedPenalties: nextPlanned,
+            penaltyCounts: nextCounts
+          });
+          await dealCardsAndStartSelection(
+            { ...room, plannedPenalties: nextPlanned, penaltyCounts: nextCounts },
+            1,
+            0
+          );
+        } else {
+          await roomRef.update({
+            plannedPenalties: nextPlanned,
+            penaltyCounts: nextCounts,
+            selectorIndex: (mySeatIndex + 1) % 4
+          });
+        }
+      };
+      optsEl.appendChild(btn);
+    }
+  });
+
+  modal.classList.remove("hidden");
+}
+
+// Kanlı & Süper Kanlı: 8 Koz Seçim Modalı (Her oyuncu sırayla 2 tur seçer)
+function openDraftTrumpModal(room) {
+  const modal = document.getElementById("selection-modal");
+  const planned = room.plannedTrumps || [];
+  const players = room.players || {};
+
+  document.getElementById("modal-title").textContent = `Koz Türü Seç (${planned.length + 1}/8)`;
+  document.getElementById("modal-desc").textContent =
+    "12 ceza bitti! Sırayla 2 tur koz seçiliyor. Kendi koz turunda aldığın eller 2x yazılır.";
+
+  document.getElementById("modal-history").innerHTML = planned.map((p, i) =>
+    `<span class="seq-item">${i + 1}. ${p.label} (${players[p.selectorIndex]?.name})</span>`
+  ).join("");
+
+  const optsEl = document.getElementById("modal-options");
+  optsEl.innerHTML = "";
+
+  Object.values(TRUMP_GAMES).forEach(t => {
+    const btn = document.createElement("button");
+    btn.className = "option-btn";
+    btn.textContent = t.label;
+    btn.onclick = async () => {
+      const nextPlanned = [...planned, { type: t.id, label: t.label, suit: t.suit, selectorIndex: mySeatIndex }];
+
+      if (nextPlanned.length >= 8) {
+        await roomRef.update({ plannedTrumps: nextPlanned });
+        await dealCardsAndStartSelection(
+          { ...room, plannedTrumps: nextPlanned },
+          13,
+          0
+        );
+      } else {
+        await roomRef.update({
+          plannedTrumps: nextPlanned,
+          selectorIndex: (mySeatIndex + 1) % 4
+        });
+      }
+    };
+    optsEl.appendChild(btn);
+  });
+
+  modal.classList.remove("hidden");
+}
+
+// Standart Mod veya Kanlı Mod Tekil Oyun Seçimi
+function openSingleGameSelectModal(room) {
+  const modal = document.getElementById("selection-modal");
+  const me = room.players[mySeatIndex];
+  const counts = room.penaltyCounts || {};
+
+  document.getElementById("modal-title").textContent = `${room.handNumber}. El Oyununu Seç`;
+  document.getElementById("modal-history").innerHTML = "";
+
+  // Kanlı modda 12 ceza bitene kadar sadece ceza seçilebilir
+  // Standart modda ilk tur (ilk 4 el) herkes ceza seçmek zorunda, 5. elden itibaren koz da açık
+  const canSelectPenalty = (me.penaltiesUsed || 0) < 3;
+  const canSelectTrump =
+    room.mode === "standard" &&
+    room.handNumber > 4 &&
+    (me.trumpsUsed || 0) < 2;
+
+  document.getElementById("modal-desc").textContent =
+    room.mode === "bloody"
+      ? "Kanlı Mod: Cezalar bitene kadar ceza seçilir. Kendi cezan 2x yazılır."
+      : room.handNumber <= 4
+      ? "Standart Mod: İlk tur herkes ceza seçmek zorundadır."
+      : "Standart Mod: Kalan ceza veya koz haklarından birini seçebilirsin.";
+
+  const optsEl = document.getElementById("modal-options");
+  optsEl.innerHTML = "";
+
+  if (canSelectPenalty) {
+    Object.values(PENALTY_GAMES).forEach(g => {
+      const used = counts[g.id] || 0;
+      if (used < g.maxQuota) {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = `${g.label} (Kalan: ${g.maxQuota - used})`;
+        btn.onclick = async () => {
+          await roomRef.update({
+            status: "playing",
+            turnIndex: mySeatIndex,
+            [`penaltyCounts/${g.id}`]: used + 1,
+            [`players/${mySeatIndex}/penaltiesUsed`]: (me.penaltiesUsed || 0) + 1,
+            currentGame: {
+              type: g.id,
+              label: g.label,
+              selectorIndex: mySeatIndex,
+              isTrump: false,
+              trumpSuit: null
+            }
+          });
+        };
+        optsEl.appendChild(btn);
+      }
+    });
+  }
+
+  if (canSelectTrump) {
+    Object.values(TRUMP_GAMES).forEach(t => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.textContent = `${t.label} (Koz Hakkın: ${2 - (me.trumpsUsed || 0)})`;
+      btn.onclick = async () => {
+        await roomRef.update({
+          status: "playing",
+          turnIndex: mySeatIndex,
+          [`players/${mySeatIndex}/trumpsUsed`]: (me.trumpsUsed || 0) + 1,
+          currentGame: {
+            type: t.id,
+            label: t.label,
+            selectorIndex: mySeatIndex,
+            isTrump: true,
+            trumpSuit: t.suit
+          }
+        });
+      };
+      optsEl.appendChild(btn);
+    });
+  }
+
+  modal.classList.remove("hidden");
+}
+
+// =========================================================
+// 9. PUAN TABLOSU POP-UP
+// =========================================================
+document.getElementById("btn-open-scoreboard").addEventListener("click", () => {
+  if (!currentRoomData) return;
+  renderScoreboard(currentRoomData);
+  document.getElementById("scoreboard-modal").classList.remove("hidden");
+});
+
+document.getElementById("btn-close-scoreboard").addEventListener("click", () => {
+  document.getElementById("scoreboard-modal").classList.add("hidden");
+});
+
+function renderScoreboard(room) {
+  const players = room.players || {};
+  const board = room.scoreboard || [];
+  const table = document.getElementById("scoreboard-table");
+
+  table.querySelector("thead").innerHTML = `
+    <tr>
+      <th>El</th>
+      <th>Oyun</th>
+      <th>${players[0]?.name || "1"}</th>
+      <th>${players[1]?.name || "2"}</th>
+      <th>${players[2]?.name || "3"}</th>
+      <th>${players[3]?.name || "4"}</th>
+    </tr>
+  `;
+
+  const totals = [0, 0, 0, 0];
+  table.querySelector("tbody").innerHTML = board.map(row => {
+    row.points.forEach((p, idx) => (totals[idx] += p));
+    return `
+      <tr>
+        <td>${row.handNo}</td>
+        <td>${row.gameLabel}</td>
+        ${row.points.map((pts, idx) => {
+          const is2xCell = row.is2x && row.selectorIndex === idx;
+          return `<td>${pts}${is2xCell ? `<span class="x2-tag">2x</span>` : ""}</td>`;
+        }).join("")}
+      </tr>
+    `;
+  }).join("");
+
+  table.querySelector("tfoot").innerHTML = `
+    <tr>
+      <td colspan="2">TOPLAM</td>
+      <td>${totals[0]}</td>
+      <td>${totals[1]}</td>
+      <td>${totals[2]}</td>
+      <td>${totals[3]}</td>
+    </tr>
+  `;
+}
