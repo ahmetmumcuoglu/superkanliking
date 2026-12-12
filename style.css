@@ -361,6 +361,13 @@ input, select {
   transform: translateY(-12px);
 }
 
+/* SEÇİLİ (YUKARI KALKMIŞ) KART */
+.my-hand .card.selected {
+  transform: translateY(-20px);
+  border-color: var(--accent);
+  box-shadow: 0 10px 20px rgba(245, 158, 11, 0.45);
+}
+
 .card-corner { font-size: 0.9rem; line-height: 1; }
 .card-center { font-size: 1.5rem; text-align: center; }
 
