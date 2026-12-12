@@ -122,7 +122,7 @@ document.getElementById("btn-create-room").addEventListener("click", async () =>
   const initialData = {
     code,
     mode,
-    status: "waiting", // waiting | draft_penalties | draft_trumps | select_game | playing | finished
+    status: "waiting", // waiting | draft_penalties | draft_trumps | select_game | playing | round_summary | finished
     players: {
       0: { name, online: true, penaltiesUsed: 0, trumpsUsed: 0 }
     },
@@ -141,6 +141,8 @@ document.getElementById("btn-create-room").addEventListener("click", async () =>
     handPoints: [0, 0, 0, 0],
     handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
     tricksWon: [0, 0, 0, 0],
+    nextHandNo: null,
+    summaryUntil: null,
     scoreboard: [] // [{ handNo, gameLabel, selectorIndex, is2x, points: [p0,p1,p2,p3] }]
   };
 
@@ -239,6 +241,41 @@ async function handleRoomUpdate(room) {
     return;
   }
 
+  // Tur sonu puan tablosu gösterimi (2.8 sn)
+  if (room.status === "round_summary") {
+    showScreen("game-screen");
+    renderGameUI(room);
+
+    if (mySeatIndex === 0 && !window._roundSummaryTimer) {
+      const remaining = Math.max(0, (room.summaryUntil || Date.now()) - Date.now());
+      window._roundSummaryTimer = setTimeout(async () => {
+        window._roundSummaryTimer = null;
+        const latestSnap = await roomRef.once("value");
+        const latest = latestSnap.val();
+        if (!latest || latest.status !== "round_summary") return;
+
+        const targetHandNo = latest.nextHandNo;
+
+        // Kanlı ve Süper Kanlı'da 12 ceza bittiğinde (13. ele geçmeden önce) 8 turluk koz seçimi başlar
+        if ((latest.mode === "bloody" || latest.mode === "super_bloody") && targetHandNo === 13) {
+          await roomRef.update({
+            handNumber: 13,
+            status: "draft_trumps",
+            selectorIndex: 0,
+            nextHandNo: null,
+            summaryUntil: null
+          });
+          return;
+        }
+
+        const nextSelector = (latest.selectorIndex + 1) % 4;
+        await roomRef.update({ nextHandNo: null, summaryUntil: null });
+        await dealCardsAndStartSelection(latest, targetHandNo, nextSelector);
+      }, remaining);
+    }
+    return;
+  }
+
   // Oyun ekranı
   showScreen("game-screen");
   renderGameUI(room);
@@ -246,6 +283,8 @@ async function handleRoomUpdate(room) {
 
 async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
   selectedCardId = null;
+  document.getElementById("scoreboard-modal").classList.add("hidden");
+
   const deck = createDeck();
   const hands = {
     0: sortHand(deck.slice(0, 13)),
@@ -275,7 +314,9 @@ async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
       heartBroken: false,
       handPoints: [0, 0, 0, 0],
       handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
-      tricksWon: [0, 0, 0, 0]
+      tricksWon: [0, 0, 0, 0],
+      nextHandNo: null,
+      summaryUntil: null
     });
     return;
   }
@@ -301,7 +342,9 @@ async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
       heartBroken: false,
       handPoints: [0, 0, 0, 0],
       handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
-      tricksWon: [0, 0, 0, 0]
+      tricksWon: [0, 0, 0, 0],
+      nextHandNo: null,
+      summaryUntil: null
     });
     return;
   }
@@ -318,6 +361,8 @@ async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
     handPoints: [0, 0, 0, 0],
     handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
     tricksWon: [0, 0, 0, 0],
+    nextHandNo: null,
+    summaryUntil: null,
     currentGame: null
   });
 }
@@ -584,25 +629,15 @@ async function finishHand(room, rawPoints) {
     return;
   }
 
-  // Kanlı ve Süper Kanlı'da 12 ceza bittiğinde (13. ele geçmeden önce) 8 turluk koz seçimi başlar!
-  if ((room.mode === "bloody" || room.mode === "super_bloody") && nextHandNo === 13) {
-    await roomRef.update({
-      scoreboard,
-      trick: [],
-      handNumber: 13,
-      status: "draft_trumps",
-      selectorIndex: 0
-    });
-    return;
-  }
-
-  const nextSelector = (room.selectorIndex + 1) % 4;
-  await roomRef.update({ scoreboard, trick: [] });
-  await dealCardsAndStartSelection(
-    { ...room, scoreboard },
+  // Her turun sonunda puan tablosunu 2.8 sn herkesin ekranında göster
+  const summaryUntil = Date.now() + 2800;
+  await roomRef.update({
+    scoreboard,
+    trick: [],
+    status: "round_summary",
     nextHandNo,
-    nextSelector
-  );
+    summaryUntil
+  });
 }
 
 // =========================================================
@@ -738,12 +773,21 @@ function renderSequenceTracker(room) {
 function updateBannerAndModals(room) {
   const banner = document.getElementById("status-banner");
   const modal = document.getElementById("selection-modal");
+  const scoreboardModal = document.getElementById("scoreboard-modal");
   const players = room.players || {};
+
+  if (room.status === "round_summary") {
+    modal.classList.add("hidden");
+    banner.textContent = `${room.handNumber}. tur tamamlandı — Puan tablosu gösteriliyor...`;
+    renderScoreboard(room);
+    scoreboardModal.classList.remove("hidden");
+    return;
+  }
 
   if (room.status === "finished") {
     modal.classList.add("hidden");
     banner.textContent = "Oyun Bitti! Sonuçları görmek için Puan Tablosuna tıklayın.";
-    document.getElementById("scoreboard-modal").classList.remove("hidden");
+    scoreboardModal.classList.remove("hidden");
     renderScoreboard(room);
     return;
   }
