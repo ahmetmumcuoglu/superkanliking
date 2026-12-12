@@ -98,7 +98,7 @@ function renderCardHTML(card, clickable = false) {
   const isCourt = card.rank === 11 || card.rank === 12 || card.rank === 13;
   const rLabel = RANK_LABELS[card.rank] || card.rank;
   const sSymbol = SUIT_SYMBOLS[card.suit];
-  const centerContent = isCourt ? `${rLabel}${sSymbol}` : sSymbol;
+  const centerContent = isCourt ? rLabel : sSymbol;
 
   return `
     <div class="card ${isRed ? "red" : "black"} ${isCourt ? "court-card" : ""}" ${clickable ? `data-card-id="${card.id}"` : ""}>
@@ -108,6 +108,7 @@ function renderCardHTML(card, clickable = false) {
     </div>
   `;
 }
+
 
 // =========================================================
 // 5. LOBİ & ODA YÖNETİMİ
