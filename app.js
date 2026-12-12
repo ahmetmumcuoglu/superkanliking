@@ -54,6 +54,7 @@ let mySeatIndex = null;
 let myName = "";
 let roomRef = null;
 let currentRoomData = null;
+let selectedCardId = null;
 
 // =========================================================
 // 4. YARDIMCI FONKSİYONLAR
@@ -93,7 +94,7 @@ function sortHand(cards) {
   });
 }
 
-function renderCardHTML(card, clickable = false) {
+function renderCardHTML(card, clickable = false, isSelected = false) {
   const isRed = card.suit === "H" || card.suit === "D";
   const isCourt = card.rank === 11 || card.rank === 12 || card.rank === 13;
   const rLabel = RANK_LABELS[card.rank] || card.rank;
@@ -101,7 +102,7 @@ function renderCardHTML(card, clickable = false) {
   const centerContent = isCourt ? rLabel : sSymbol;
 
   return `
-    <div class="card ${isRed ? "red" : "black"} ${isCourt ? "court-card" : ""}" ${clickable ? `data-card-id="${card.id}"` : ""}>
+    <div class="card ${isRed ? "red" : "black"} ${isCourt ? "court-card" : ""} ${isSelected ? "selected" : ""}" ${clickable ? `data-card-id="${card.id}"` : ""}>
       <div class="card-corner">${rLabel}${sSymbol}</div>
       <div class="card-center">${centerContent}</div>
       <div class="card-corner" style="text-align:right">${rLabel}${sSymbol}</div>
@@ -244,6 +245,7 @@ async function handleRoomUpdate(room) {
 }
 
 async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
+  selectedCardId = null;
   const deck = createDeck();
   const hands = {
     0: sortHand(deck.slice(0, 13)),
@@ -394,6 +396,26 @@ function validateCardPlay(room, seatIndex, card) {
   return null;
 }
 
+function handleCardClick(cardId) {
+  const room = currentRoomData;
+  if (!room) return;
+
+  if (room.status !== "playing" || room.turnIndex !== mySeatIndex) {
+    selectedCardId = null;
+    playCard(cardId);
+    return;
+  }
+
+  if (selectedCardId === cardId) {
+    selectedCardId = null;
+    playCard(cardId);
+    return;
+  }
+
+  selectedCardId = cardId;
+  renderGameUI(room);
+}
+
 async function playCard(cardId) {
   const room = currentRoomData;
   if (!room) return;
@@ -527,6 +549,7 @@ async function resolveTrick(room, updatedHand, trick) {
 }
 
 async function finishHand(room, rawPoints) {
+  selectedCardId = null;
   const game = room.currentGame;
   const is2xMode = room.mode === "bloody" || room.mode === "super_bloody";
 
@@ -649,6 +672,7 @@ function renderGameUI(room) {
 
   const me = players[mySeatIndex];
   const isMyTurn = room.status === "playing" && room.turnIndex === mySeatIndex;
+  if (!isMyTurn) selectedCardId = null;
   document.getElementById("seat-bottom").innerHTML = `
     <div class="player-badge ${isMyTurn ? "turn" : ""}">
       <strong>${me?.name} (Sen)</strong> — Bu El Puanın: ${room.handPoints?.[mySeatIndex] ?? 0}
@@ -666,9 +690,14 @@ function renderGameUI(room) {
   // Kendi Kartlarım (Hepsi aynı parlaklıkta görünür, kural dışı tıklanırsa hata verir)
   const myHandEl = document.getElementById("my-hand");
   const myCards = (room.hands && room.hands[mySeatIndex]) || [];
-  myHandEl.innerHTML = myCards.map(c => renderCardHTML(c, true)).join("");
+  if (selectedCardId && !myCards.some(c => c.id === selectedCardId)) {
+    selectedCardId = null;
+  }
+  myHandEl.innerHTML = myCards
+    .map(c => renderCardHTML(c, true, c.id === selectedCardId))
+    .join("");
   myHandEl.querySelectorAll(".card").forEach(el => {
-    el.addEventListener("click", () => playCard(el.dataset.cardId));
+    el.addEventListener("click", () => handleCardClick(el.dataset.cardId));
   });
 
   // Durum Banner & Modallar
