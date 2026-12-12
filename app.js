@@ -15,7 +15,6 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 
-
 // =========================================================
 // 2. SABİTLER & OYUN TANIMLARI
 // =========================================================
@@ -135,6 +134,8 @@ document.getElementById("btn-create-room").addEventListener("click", async () =>
     trick: [], // [{ seat, card }]
     trickNumber: 1, // 1..13
     handPoints: [0, 0, 0, 0],
+    handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
+    tricksWon: [0, 0, 0, 0],
     scoreboard: [] // [{ handNo, gameLabel, selectorIndex, is2x, points: [p0,p1,p2,p3] }]
   };
 
@@ -265,7 +266,9 @@ async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
       hands,
       trick: [],
       trickNumber: 1,
-      handPoints: [0, 0, 0, 0]
+      handPoints: [0, 0, 0, 0],
+      handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
+      tricksWon: [0, 0, 0, 0]
     });
     return;
   }
@@ -288,7 +291,9 @@ async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
       hands,
       trick: [],
       trickNumber: 1,
-      handPoints: [0, 0, 0, 0]
+      handPoints: [0, 0, 0, 0],
+      handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
+      tricksWon: [0, 0, 0, 0]
     });
     return;
   }
@@ -302,6 +307,8 @@ async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
     trick: [],
     trickNumber: 1,
     handPoints: [0, 0, 0, 0],
+    handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
+    tricksWon: [0, 0, 0, 0],
     currentGame: null
   });
 }
@@ -457,10 +464,37 @@ async function resolveTrick(room, updatedHand, trick) {
   const newHandPoints = [...(room.handPoints || [0, 0, 0, 0])];
   newHandPoints[winner.seat] += trickPoints;
 
+  // Kız / Erkek / Kupa Almaz oyunlarında kazanan oyuncuya gelen ceza kartlarını kaydet
+  const newHandPenaltyCards = {
+    0: [...(room.handPenaltyCards?.[0] || [])],
+    1: [...(room.handPenaltyCards?.[1] || [])],
+    2: [...(room.handPenaltyCards?.[2] || [])],
+    3: [...(room.handPenaltyCards?.[3] || [])]
+  };
+
+  if (!game.isTrump) {
+    trick.forEach(({ card }) => {
+      const isPenaltyCard =
+        (game.type === "no_hearts" && card.suit === "H") ||
+        (game.type === "no_men" && (card.rank === 11 || card.rank === 13)) ||
+        (game.type === "no_queens" && card.rank === 12);
+
+      if (isPenaltyCard) {
+        newHandPenaltyCards[winner.seat].push(card);
+      }
+    });
+  }
+
+  // Alınan el sayısını güncelle
+  const newTricksWon = [...(room.tricksWon || [0, 0, 0, 0])];
+  newTricksWon[winner.seat] += 1;
+
   // Önce son kartı masada kısa süre göstermek için güncelle
   await roomRef.update({
     [`hands/${mySeatIndex}`]: updatedHand,
-    trick
+    trick,
+    handPenaltyCards: newHandPenaltyCards,
+    tricksWon: newTricksWon
   });
 
   setTimeout(async () => {
@@ -535,6 +569,34 @@ async function finishHand(room, rawPoints) {
 // =========================================================
 // 8. ARAYÜZ (UI) & SEÇİM MODALLARI RENDER
 // =========================================================
+function renderSeatExtras(room, seatIdx) {
+  const game = room.currentGame;
+  if (!game) return "";
+
+  let html = "";
+
+  // El Almaz ve Koz oyunlarında alınan el sayısı
+  if (game.isTrump || game.type === "no_tricks") {
+    const count = room.tricksWon?.[seatIdx] ?? 0;
+    html += `<div><span class="tricks-pill">Alınan El: ${count}</span></div>`;
+  }
+
+  // Kız / Erkek / Kupa Almaz oyunlarında oyuncuya gelen ceza kartlarının köşeleri
+  if (!game.isTrump && ["no_hearts", "no_men", "no_queens"].includes(game.type)) {
+    const cards = room.handPenaltyCards?.[seatIdx] || [];
+    if (cards.length > 0) {
+      html += `<div class="penalty-corners">${cards.map(c => {
+        const isRed = c.suit === "H" || c.suit === "D";
+        const rLabel = RANK_LABELS[c.rank] || c.rank;
+        const sSymbol = SUIT_SYMBOLS[c.suit];
+        return `<span class="corner-badge ${isRed ? "red" : "black"}">${rLabel}${sSymbol}</span>`;
+      }).join("")}</div>`;
+    }
+  }
+
+  return html;
+}
+
 function renderGameUI(room) {
   const players = room.players || {};
 
@@ -566,6 +628,7 @@ function renderGameUI(room) {
       <div class="player-badge ${isTurn ? "turn" : ""} ${!p?.online ? "offline" : ""}">
         <div><strong>${p?.name || "?"}</strong> ${!p?.online ? "(Koptu)" : ""}</div>
         <div style="font-size:0.75rem;color:#cbd5e1;">Kart: ${cardCount} | El Puanı: ${room.handPoints?.[sIdx] ?? 0}</div>
+        ${renderSeatExtras(room, sIdx)}
       </div>
     `;
   });
@@ -575,6 +638,7 @@ function renderGameUI(room) {
   document.getElementById("seat-bottom").innerHTML = `
     <div class="player-badge ${isMyTurn ? "turn" : ""}">
       <strong>${me?.name} (Sen)</strong> — Bu El Puanın: ${room.handPoints?.[mySeatIndex] ?? 0}
+      ${renderSeatExtras(room, mySeatIndex)}
     </div>
   `;
 
