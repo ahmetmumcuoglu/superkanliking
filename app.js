@@ -430,6 +430,15 @@ function validateCardPlay(room, seatIndex, card) {
   }
 
   // 2) Yere atılan renkten elinde YOKSA:
+  // Ceza oyunlarında (özellikle Rıfkı ve Kupa Almaz) yere çıkan renkten yoksa,
+// elinde Kupa bulunuyorsa Kupa ile çakmak zorunludur; Kupa yoksa diğer türlerle çakılabilir.
+if (!game.isTrump) {
+  const hasHeart = myCards.some(c => c.suit === "H");
+  if (hasHeart && card.suit !== "H") {
+    return `Elinde ${SUIT_NAMES[leadSuit]} kalmadığı için elindeki Kupa kartıyla çakmalısın!`;
+  }
+  return null;
+}
   // Koz oyunundaysak ve elinde koz varsa çakmak zorunlu (ancak çakarken yükseltme mecbur değil!)
   if (game.isTrump) {
     const hasTrump = myCards.some(c => c.suit === game.trumpSuit);
@@ -581,7 +590,7 @@ async function resolveTrick(room, updatedHand, trick) {
 
   setTimeout(async () => {
     // Rıfkı alındıysa veya 13 el tamamlandıysa turu bitir
-    if (rifkiTaken || room.trickNumber >= 13) {
+    if (shouldEndHandEarly || room.trickNumber >= 13) {
       await finishHand({ ...room, heartBroken: trickHasHeart }, newHandPoints);
     } else {
       await roomRef.update({
@@ -594,6 +603,18 @@ async function resolveTrick(room, updatedHand, trick) {
     }
   }, 1100);
 }
+const totalQueensTaken = (newHandPenaltyCards[0]?.length || 0) +
+  (newHandPenaltyCards[1]?.length || 0) +
+  (newHandPenaltyCards[2]?.length || 0) +
+  (newHandPenaltyCards[3]?.length || 0);
+
+const allPenaltyCardsExhausted =
+  (!game.isTrump && game.type === "no_queens" && totalQueensTaken >= 4) ||
+  (!game.isTrump && game.type === "no_men" && totalQueensTaken >= 8) ||
+  (!game.isTrump && game.type === "no_hearts" && totalQueensTaken >= 13);
+
+const shouldEndHandEarly = rifkiTaken || allPenaltyCardsExhausted;
+
 
 async function finishHand(room, rawPoints) {
   selectedCardId = null;
