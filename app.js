@@ -796,9 +796,11 @@ function renderGameUI(room) {
   document.getElementById("hud-room-code").textContent = room.code;
   document.getElementById("hud-mode").textContent = MODE_LABELS[room.mode];
   document.getElementById("hud-hand-no").textContent = `${Math.min(room.handNumber, 20)}/20`;
-  document.getElementById("hud-current-game").textContent = room.currentGame
-    ? `${room.currentGame.label} (${players[room.currentGame.selectorIndex]?.name})`
+
+  const activeGameText = room.currentGame
+    ? `${room.currentGame.label} (${players[room.currentGame.selectorIndex]?.name || ""})`
     : "Seçim Aşaması";
+  document.getElementById("hud-current-game").textContent = activeGameText;
 
   renderSequenceTracker(room);
 
@@ -809,43 +811,66 @@ function renderGameUI(room) {
     left: (mySeatIndex + 3) % 4
   };
 
+  // Üst / Sol / Sağ oyuncular: Kart ve El Puanı satırı kaldırıldı
   ["top", "left", "right"].forEach(pos => {
     const sIdx = seatMap[pos];
     const p = players[sIdx];
-    const cardCount = (room.hands && room.hands[sIdx]) ? room.hands[sIdx].length : 0;
     const isTurn = room.status === "playing" && room.turnIndex === sIdx;
     document.getElementById(`seat-${pos}`).innerHTML = `
       <div class="player-badge ${isTurn ? "turn" : ""} ${!p?.online ? "offline" : ""}">
         <div><strong>${p?.name || "?"}</strong> ${!p?.online ? "(Koptu)" : ""}</div>
-        <div style="font-size:0.75rem;color:#cbd5e1;">Kart: ${cardCount} | El Puanı: ${room.handPoints?.[sIdx] ?? 0}</div>
         ${renderSeatExtras(room, sIdx)}
       </div>
     `;
   });
 
+  // Alt oyuncu (Sen): Kart ve El Puanı satırı kaldırıldı
   const me = players[mySeatIndex];
   const isMyTurn = room.status === "playing" && room.turnIndex === mySeatIndex;
   if (!isMyTurn) selectedCardId = null;
   document.getElementById("seat-bottom").innerHTML = `
     <div class="player-badge ${isMyTurn ? "turn my-turn-pulse" : ""}">
-      <strong>${me?.name || "Sen"} (Sen)</strong> — Bu El Puanın: ${room.handPoints?.[mySeatIndex] ?? 0}
+      <strong>${me?.name || "Sen"} (Sen)</strong>
       ${renderSeatExtras(room, mySeatIndex)}
     </div>
-    ${renderRemainingPenaltiesBar(room)}
   `;
 
+  // Orta kartlar
   ["top", "left", "right", "bottom"].forEach(pos => {
     const sIdx = seatMap[pos];
     const played = (room.trick || []).find(t => t.seat === sIdx);
     document.getElementById(`trick-${pos}`).innerHTML = played ? renderCardHTML(played.card, false) : "";
   });
 
+  // Yeşil masada: Sol üstte ceza/koz kutusu, sağ üstte kalan cezalar, ortanın yanında son el
   const tableAreaEl = document.querySelector(".table-area");
+  const middleRowEl = document.querySelector(".middle-row");
+  const centerFeltEl = document.querySelector(".center-felt");
+
   if (tableAreaEl) {
-    tableAreaEl.querySelectorAll(".last-trick-box").forEach(el => el.remove());
+    tableAreaEl.querySelectorAll(".active-game-box, .remaining-penalties-bar").forEach(el => el.remove());
+    tableAreaEl.insertAdjacentHTML(
+      "afterbegin",
+      `<div class="active-game-box">${activeGameText}</div>`
+    );
+    const remHtml = renderRemainingPenaltiesBar(room);
+    if (remHtml) {
+      tableAreaEl.insertAdjacentHTML("beforeend", remHtml);
+    }
+  }
+
+  if (middleRowEl && centerFeltEl) {
+    let groupEl = middleRowEl.querySelector(".middle-center-group");
+    if (!groupEl) {
+      groupEl = document.createElement("div");
+      groupEl.className = "middle-center-group";
+      centerFeltEl.parentNode.insertBefore(groupEl, centerFeltEl);
+      groupEl.appendChild(centerFeltEl);
+    }
+    groupEl.querySelectorAll(".last-trick-box").forEach(el => el.remove());
     const lastTrickHtml = renderLastTrickBox(room);
     if (lastTrickHtml) {
-      tableAreaEl.insertAdjacentHTML("beforeend", lastTrickHtml);
+      groupEl.insertAdjacentHTML("beforeend", lastTrickHtml);
     }
   }
 
