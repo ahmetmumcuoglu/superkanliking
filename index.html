@@ -17,7 +17,7 @@
   <section id="lobby-screen" class="screen active">
     <div class="lobby-card">
       <h1>KING</h1>
-      <p class="subtitle">4 Kişilik Özel Masa</p>
+      <p class="subtitle">4 Kişilik Özel Masa — Süper Kanlı Mod</p>
 
       <div class="form-group">
         <label for="player-name">Oyuncu Adın</label>
@@ -28,12 +28,7 @@
         <!-- Oda Kur -->
         <div class="lobby-box">
           <h3>Yeni Oda Kur</h3>
-          <label for="game-mode">Oyun Modu</label>
-          <select id="game-mode">
-            <option value="standard">Standart Mod</option>
-            <option value="bloody">Kanlı Mod (2x Ceza & 2x Koz)</option>
-            <option value="super_bloody">Süper Kanlı Mod (Sıralı Seçim + 2x)</option>
-          </select>
+          <p class="mode-note">Mod: <strong>Süper Kanlı Mod</strong> (12 Ceza + 8 Koz, 2x Seçim)</p>
           <button id="btn-create-room" class="btn primary">Oda Oluştur</button>
         </div>
 
@@ -73,7 +68,7 @@
       </div>
     </header>
 
-    <!-- Sabit Sıralı Oyun Listesi (Kanlı / Süper Kanlı) -->
+    <!-- Sabit Sıralı Oyun Listesi (Süper Kanlı) -->
     <div id="sequence-tracker" class="sequence-tracker hidden"></div>
 
     <!-- Durum / Sıra Mesajı -->
