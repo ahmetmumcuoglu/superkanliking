@@ -98,6 +98,17 @@ html, body {
   margin-bottom: 20px;
 }
 
+.mode-note {
+  font-size: 0.84rem;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  line-height: 1.35;
+}
+
 .form-group {
   margin-bottom: 16px;
 }
@@ -335,7 +346,7 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 8px 10px;
+  padding: 8px 10px 4px;
   gap: 6px;
 }
 
@@ -373,9 +384,9 @@ html, body {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 112px 1fr 112px;
+  grid-template-columns: 128px 1fr 128px;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .middle-center-group {
@@ -394,12 +405,12 @@ html, body {
   justify-content: center;
 }
 
-/* Orta kart atılan alan (ortaya atılan kartlar ~1.45x büyütüldü) */
+/* Orta kart atılan alan */
 .center-felt {
   position: relative;
   width: 100%;
   max-width: 440px;
-  height: 340px;
+  height: 332px;
   border-radius: 999px;
   background: rgba(5, 46, 22, 0.48);
   border: 2px solid rgba(255, 255, 255, 0.14);
@@ -492,15 +503,21 @@ html, body {
   font-size: 1.85rem;
 }
 
+/* İsim kutuları: büyütülmüş font ve kartlarla çakışmayan konum */
 .player-badge {
-  background: rgba(15, 23, 42, 0.88);
+  background: rgba(15, 23, 42, 0.9);
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  padding: 5px 8px;
-  font-size: 0.76rem;
+  border-radius: 11px;
+  padding: 7px 11px;
+  font-size: 0.95rem;
+  line-height: 1.25;
   text-align: center;
-  max-width: 150px;
+  max-width: 175px;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.player-badge strong {
+  font-size: 1.02rem;
 }
 
 .player-badge.turn {
@@ -531,14 +548,32 @@ html, body {
 
 .tricks-pill {
   display: inline-block;
-  margin-top: 3px;
-  padding: 1px 6px;
+  margin-top: 4px;
+  padding: 2px 7px;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: 0.76rem;
   font-weight: 700;
   background: rgba(59, 130, 246, 0.25);
   color: #bfdbfe;
   border: 1px solid rgba(96, 165, 250, 0.45);
+}
+
+.plus-target-pill {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: rgba(245, 158, 11, 0.2);
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+}
+
+.plus-target-pill.done {
+  background: rgba(34, 197, 94, 0.22);
+  color: #86efac;
+  border-color: rgba(74, 222, 128, 0.5);
 }
 
 .penalty-corners {
@@ -547,11 +582,11 @@ html, body {
   justify-content: center;
   gap: 2px;
   margin-top: 4px;
-  max-width: 140px;
+  max-width: 155px;
 }
 
 .corner-badge {
-  font-size: 0.65rem;
+  font-size: 0.68rem;
   font-weight: 800;
   padding: 1px 4px;
   border-radius: 4px;
@@ -574,7 +609,7 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   z-index: 15;
 }
 
@@ -582,6 +617,7 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  margin-bottom: 4px;
 }
 
 .my-hand {
@@ -589,7 +625,7 @@ html, body {
   justify-content: center;
   align-items: flex-end;
   min-height: 138px;
-  padding-top: 22px;
+  padding-top: 24px;
   max-width: 100%;
   overflow-x: auto;
 }
@@ -638,7 +674,6 @@ html, body {
   line-height: 1;
 }
 
-/* Eldeki kartlar */
 .my-hand .card {
   width: 88px;
   height: 124px;
@@ -790,7 +825,7 @@ html, body {
    ========================================================= */
 .toast {
   position: fixed;
-  bottom: 148px;
+  bottom: 152px;
   left: 50%;
   transform: translateX(-50%);
   background: rgba(15, 23, 42, 0.96);
@@ -811,7 +846,7 @@ html, body {
   }
 
   .middle-row {
-    grid-template-columns: 74px 1fr 74px;
+    grid-template-columns: 82px 1fr 82px;
   }
 
   .middle-center-group {
@@ -820,14 +855,18 @@ html, body {
   }
 
   .center-felt {
-    max-width: 330px;
-    height: 260px;
+    max-width: 310px;
+    height: 245px;
   }
 
   .player-badge {
-    padding: 4px 6px;
-    font-size: 0.68rem;
-    max-width: 112px;
+    padding: 5px 7px;
+    font-size: 0.82rem;
+    max-width: 130px;
+  }
+
+  .player-badge strong {
+    font-size: 0.88rem;
   }
 
   .card {
@@ -837,20 +876,20 @@ html, body {
 
   .center-felt .card,
   .trick-slot {
-    width: 72px;
-    height: 102px;
+    width: 68px;
+    height: 96px;
   }
 
   .center-felt .card-corner {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
   }
 
   .center-felt .card-center {
-    font-size: 1.55rem;
+    font-size: 1.48rem;
   }
 
   .center-felt .card.court-card .card-center {
-    font-size: 2.05rem;
+    font-size: 1.95rem;
   }
 
   .my-hand {
