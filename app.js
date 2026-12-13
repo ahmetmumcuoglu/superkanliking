@@ -256,7 +256,23 @@ async function handleRoomUpdate(room) {
 
     if (playerCount === 4 && mySeatIndex === 0) {
       if (room.mode === "super_bloody") {
-        await roomRef.update({ status: "draft_penalties", selectorIndex: 0 });
+        const deck = createDeck();
+        const hands = {
+          0: sortHand(deck.slice(0, 13)),
+          1: sortHand(deck.slice(13, 26)),
+          2: sortHand(deck.slice(26, 39)),
+          3: sortHand(deck.slice(39, 52))
+        };
+        await roomRef.update({
+          status: "draft_penalties",
+          selectorIndex: 0,
+          hands,
+          trick: [],
+          lastTrick: null,
+          handPoints: [0, 0, 0, 0],
+          handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
+          tricksWon: [0, 0, 0, 0]
+        });
       } else {
         await dealCardsAndStartSelection(room, 1, 0);
       }
@@ -315,7 +331,7 @@ async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
   };
 
   if (room.mode === "super_bloody" && handNumber <= 12) {
-    const planned = room.plannedPenalties[handNumber - 1];
+    const planned = (room.plannedPenalties || [])[handNumber - 1];
     await roomRef.update({
       status: "playing",
       handNumber,
@@ -343,7 +359,7 @@ async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
   }
 
   if ((room.mode === "bloody" || room.mode === "super_bloody") && handNumber >= 13) {
-    const planned = room.plannedTrumps[handNumber - 13];
+    const planned = (room.plannedTrumps || [])[handNumber - 13];
     await roomRef.update({
       status: "playing",
       handNumber,
@@ -812,7 +828,7 @@ function renderGameUI(room) {
   if (!isMyTurn) selectedCardId = null;
   document.getElementById("seat-bottom").innerHTML = `
     <div class="player-badge ${isMyTurn ? "turn my-turn-pulse" : ""}">
-      <strong>${me?.name} (Sen)</strong> — Bu El Puanın: ${room.handPoints?.[mySeatIndex] ?? 0}
+      <strong>${me?.name || "Sen"} (Sen)</strong> — Bu El Puanın: ${room.handPoints?.[mySeatIndex] ?? 0}
       ${renderSeatExtras(room, mySeatIndex)}
     </div>
     ${renderRemainingPenaltiesBar(room)}
@@ -824,7 +840,6 @@ function renderGameUI(room) {
     document.getElementById(`trick-${pos}`).innerHTML = played ? renderCardHTML(played.card, false) : "";
   });
 
-  // Son atılan 4 kartın küçülüp masada bekleme alanı
   const tableAreaEl = document.querySelector(".table-area");
   if (tableAreaEl) {
     tableAreaEl.querySelectorAll(".last-trick-box").forEach(el => el.remove());
@@ -899,11 +914,11 @@ function updateBannerAndModals(room) {
   }
 
   if (room.status === "draft_penalties") {
-    const selIdx = room.selectorIndex;
-    const selName = players[selIdx]?.name;
+    const selIdx = Number(room.selectorIndex ?? 0);
+    const selName = players[selIdx]?.name || "Oyuncu";
     banner.textContent = `Süper Kanlı Ceza Sıralaması Belirleniyor — Sıra: ${selName}`;
 
-    if (selIdx === mySeatIndex) {
+    if (selIdx === Number(mySeatIndex)) {
       openDraftPenaltyModal(room);
     } else {
       modal.classList.add("hidden");
@@ -912,11 +927,11 @@ function updateBannerAndModals(room) {
   }
 
   if (room.status === "draft_trumps") {
-    const selIdx = room.selectorIndex;
-    const selName = players[selIdx]?.name;
+    const selIdx = Number(room.selectorIndex ?? 0);
+    const selName = players[selIdx]?.name || "Oyuncu";
     banner.textContent = `8 Turluk Koz Sıralaması Belirleniyor — Sıra: ${selName}`;
 
-    if (selIdx === mySeatIndex) {
+    if (selIdx === Number(mySeatIndex)) {
       openDraftTrumpModal(room);
     } else {
       modal.classList.add("hidden");
@@ -925,11 +940,11 @@ function updateBannerAndModals(room) {
   }
 
   if (room.status === "select_game") {
-    const selIdx = room.selectorIndex;
-    const selName = players[selIdx]?.name;
+    const selIdx = Number(room.selectorIndex ?? 0);
+    const selName = players[selIdx]?.name || "Oyuncu";
     banner.textContent = `${room.handNumber}. El Oyununu Seçen: ${selName}`;
 
-    if (selIdx === mySeatIndex) {
+    if (selIdx === Number(mySeatIndex)) {
       openSingleGameSelectModal(room);
     } else {
       modal.classList.add("hidden");
@@ -938,7 +953,7 @@ function updateBannerAndModals(room) {
   }
 
   modal.classList.add("hidden");
-  const turnName = players[room.turnIndex]?.name;
+  const turnName = players[room.turnIndex]?.name || "Oyuncu";
   banner.textContent = room.turnIndex === mySeatIndex
     ? "Sıra SENDE! Bir kart oyna."
     : `Sıra ${turnName} oyuncusunda...`;
