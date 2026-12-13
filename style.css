@@ -5,14 +5,13 @@
   --bg-dark: #0b1320;
   --bg-table: #14532d;
   --bg-table-light: #166534;
-  --panel-bg: rgba(15, 23, 42, 0.88);
+  --panel-bg: rgba(15, 23, 42, 0.9);
   --border-subtle: rgba(148, 163, 184, 0.25);
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
   --accent: #f59e0b;
   --accent-hover: #d97706;
   --danger: #ef4444;
-  --success: #22c55e;
   --card-bg: #ffffff;
   --card-red: #dc2626;
   --card-black: #0f172a;
@@ -56,46 +55,55 @@ html, body {
 /* =========================================================
    LOBİ & BEKLEME EKRANI
    ========================================================= */
-#lobby-screen,
-#waiting-screen {
+#lobby-screen.active,
+#waiting-screen.active {
   align-items: center;
   justify-content: center;
   padding: 20px;
   background: radial-gradient(circle at top, #1e293b 0%, var(--bg-dark) 75%);
 }
 
-.lobby-card,
-.waiting-card {
+.lobby-card {
   width: 100%;
-  max-width: 440px;
+  max-width: 640px;
   background: var(--panel-bg);
   border: 1px solid var(--border-subtle);
   border-radius: 18px;
-  padding: 24px;
+  padding: 26px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(10px);
 }
 
-.lobby-title {
-  font-size: 1.65rem;
-  font-weight: 800;
+#waiting-screen .lobby-card {
+  max-width: 460px;
+}
+
+.lobby-card h1 {
+  font-size: 2rem;
+  font-weight: 900;
   text-align: center;
-  letter-spacing: 0.4px;
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+
+.lobby-card h2 {
+  font-size: 1.35rem;
+  text-align: center;
   margin-bottom: 6px;
 }
 
-.lobby-subtitle {
-  font-size: 0.85rem;
+.subtitle {
+  font-size: 0.88rem;
   color: var(--text-muted);
   text-align: center;
   margin-bottom: 20px;
 }
 
 .form-group {
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
-.form-group label {
+.form-group label,
+.lobby-box label {
   display: block;
   font-size: 0.8rem;
   color: #cbd5e1;
@@ -104,93 +112,107 @@ html, body {
 }
 
 .form-group input,
-.form-group select {
+.lobby-box input,
+.lobby-box select {
   width: 100%;
-  padding: 11px 13px;
+  padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
-  background: rgba(30, 41, 59, 0.9);
+  background: rgba(30, 41, 59, 0.92);
   color: var(--text-main);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   outline: none;
+  margin-bottom: 12px;
 }
 
 .form-group input:focus,
-.form-group select:focus {
+.lobby-box input:focus,
+.lobby-box select:focus {
   border-color: var(--accent);
+}
+
+.lobby-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.lobby-box {
+  background: rgba(30, 41, 59, 0.55);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.lobby-box h3 {
+  font-size: 1rem;
+  margin-bottom: 12px;
+  color: #f8fafc;
 }
 
 .btn {
   width: 100%;
-  padding: 12px 16px;
+  padding: 11px 14px;
   border: none;
   border-radius: 10px;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.12s ease, background-color 0.15s ease;
 }
 
 .btn:active {
   transform: scale(0.98);
 }
 
-.btn-primary {
+.btn.primary {
   background: var(--accent);
   color: #0f172a;
 }
 
-.btn-primary:hover {
+.btn.primary:hover {
   background: var(--accent-hover);
 }
 
-.btn-secondary {
+.btn.secondary {
   background: #334155;
   color: var(--text-main);
 }
 
-.btn-secondary:hover {
+.btn.secondary:hover {
   background: #475569;
 }
 
-.divider {
-  display: flex;
-  align-items: center;
-  text-align: center;
-  color: var(--text-muted);
+.btn.small {
+  width: auto;
+  padding: 6px 12px;
   font-size: 0.78rem;
-  margin: 16px 0;
+  background: #334155;
+  color: var(--text-main);
 }
 
-.divider::before,
-.divider::after {
-  content: "";
-  flex: 1;
-  border-bottom: 1px solid var(--border-subtle);
+.btn.small.danger {
+  background: var(--danger);
+  color: #ffffff;
 }
 
-.divider span {
-  padding: 0 10px;
-}
-
-.room-code-badge {
-  font-size: 2rem;
-  font-weight: 900;
-  letter-spacing: 6px;
-  text-align: center;
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.18);
   color: var(--accent);
-  background: rgba(15, 23, 42, 0.9);
-  border: 1px dashed rgba(245, 158, 11, 0.5);
-  border-radius: 12px;
-  padding: 10px;
-  margin: 12px 0;
+  letter-spacing: 3px;
 }
 
-.slots-list {
+.player-slots {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 14px 0 18px;
+  margin: 14px 0;
 }
 
 .slot-item {
@@ -208,66 +230,63 @@ html, body {
   background: rgba(20, 83, 45, 0.35);
 }
 
+.hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.4;
+}
+
 /* =========================================================
    OYUN EKRANI & ÜST HUD
    ========================================================= */
-#game-screen {
+#game-screen.active {
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
   background: radial-gradient(circle at center, var(--bg-table-light) 0%, var(--bg-table) 65%, #052e16 100%);
 }
 
-.top-hud {
+.top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px;
-  background: rgba(15, 23, 42, 0.9);
+  background: rgba(15, 23, 42, 0.92);
   border-bottom: 1px solid var(--border-subtle);
   z-index: 20;
-  flex-wrap: wrap;
 }
 
-.hud-group {
+.top-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
-.hud-pill {
+.pill {
   background: rgba(30, 41, 59, 0.95);
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
-  padding: 4px 9px;
-  font-size: 0.78rem;
+  padding: 4px 8px;
+  font-size: 0.76rem;
   font-weight: 600;
   color: #e2e8f0;
 }
 
-.hud-pill strong {
+.pill strong {
   color: var(--accent);
 }
 
-.btn-sm {
-  padding: 5px 10px;
-  font-size: 0.78rem;
-  width: auto;
-  border-radius: 8px;
-}
-
-/* Sabit Sıralı Oyun Şeridi (Kanlı & Süper Kanlı) */
 .sequence-tracker {
   display: flex;
   align-items: center;
   gap: 5px;
   padding: 5px 10px;
-  background: rgba(15, 23, 42, 0.75);
+  background: rgba(15, 23, 42, 0.78);
   border-bottom: 1px solid var(--border-subtle);
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 
 .seq-item {
@@ -292,82 +311,97 @@ html, body {
   text-decoration: line-through;
 }
 
-/* Durum Banner */
 .status-banner {
   text-align: center;
   font-size: 0.82rem;
   font-weight: 600;
   padding: 5px 10px;
-  background: rgba(15, 23, 42, 0.65);
+  background: rgba(15, 23, 42, 0.68);
   color: #fef08a;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 /* =========================================================
-   MASA ALANI & 4 KOLTUK
+   MASA ALANI & KOLTUK YERLEŞİMİ
    ========================================================= */
 .table-area {
   position: relative;
   flex: 1;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  grid-template-columns: 96px 1fr 96px;
-  grid-template-areas:
-    "left   top    right"
-    "left   center right"
-    "left   bottom right";
-  padding: 8px;
-  gap: 6px;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 10px;
+  gap: 6px;
 }
 
 .seat-top {
-  grid-area: top;
   display: flex;
-  flex-direction: column;
+  justify-content: center;
+}
+
+.middle-row {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 112px 1fr 112px;
   align-items: center;
-  justify-content: center;
+  gap: 6px;
 }
 
-.seat-left {
-  grid-area: left;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-}
-
+.seat-left,
 .seat-right {
-  grid-area: right;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
   justify-content: center;
 }
 
-.seat-bottom {
-  grid-area: bottom;
+.center-felt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-height: 280px;
+  border-radius: 999px;
+  background: rgba(5, 46, 22, 0.45);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr 1fr;
+  grid-template-areas:
+    ".     top    ."
+    "left  .      right"
+    ".     bottom .";
+  align-items: center;
+  justify-items: center;
+  padding: 8px;
+}
+
+.slot-top    { grid-area: top; }
+.slot-left   { grid-area: left; }
+.slot-right  { grid-area: right; }
+.slot-bottom { grid-area: bottom; }
+
+.trick-slot {
+  width: 56px;
+  height: 78px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
 }
 
 .player-badge {
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(15, 23, 42, 0.88);
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
-  padding: 5px 9px;
-  font-size: 0.78rem;
+  padding: 5px 8px;
+  font-size: 0.76rem;
   text-align: center;
-  min-width: 82px;
   max-width: 150px;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .player-badge.turn {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.4);
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
 }
 
 .player-badge.offline {
@@ -375,15 +409,15 @@ html, body {
   border-color: var(--danger);
 }
 
-/* SIRA KENDİSİNDE OLAN OYUNCU İSİM KUTUSU ANİMASYONU */
+/* Sadece sırası gelen oyuncuda büyüyüp küçülen isim uyarısı */
 @keyframes turnPulseScale {
   0%, 100% {
     transform: scale(1);
-    box-shadow: 0 0 0 2px var(--accent), 0 6px 16px rgba(245, 158, 11, 0.35);
+    box-shadow: 0 0 0 2px var(--accent), 0 6px 14px rgba(245, 158, 11, 0.35);
   }
   50% {
     transform: scale(1.08);
-    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.75), 0 10px 24px rgba(245, 158, 11, 0.55);
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.75), 0 10px 22px rgba(245, 158, 11, 0.55);
   }
 }
 
@@ -430,61 +464,26 @@ html, body {
   color: var(--card-black);
 }
 
-/* KALAN (OYNANMAYAN) CEZA KARTLARI PANELİ */
 .remaining-penalties-bar {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 4px;
   align-items: center;
-  margin-top: 5px;
+  margin-top: 4px;
   padding: 4px 8px;
   border-radius: 8px;
-  background: rgba(15, 23, 42, 0.82);
+  background: rgba(15, 23, 42, 0.84);
   border: 1px solid rgba(148, 163, 184, 0.28);
   font-size: 0.7rem;
   color: #e2e8f0;
-}
-
-/* =========================================================
-   ORTA EL ALANI (TRICK AREA) & SON ATILAN 4 KART ÖNİZLEMESİ
-   ========================================================= */
-.center-trick-area {
-  grid-area: center;
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  grid-template-rows: 1fr 1fr 1fr;
-  grid-template-areas:
-    ".     top    ."
-    "left  .      right"
-    ".     bottom .";
-  align-items: center;
-  justify-items: center;
-  min-height: 0;
-}
-
-.trick-slot-top    { grid-area: top; }
-.trick-slot-left   { grid-area: left; }
-.trick-slot-right  { grid-area: right; }
-.trick-slot-bottom { grid-area: bottom; }
-
-.trick-slot-top,
-.trick-slot-left,
-.trick-slot-right,
-.trick-slot-bottom {
-  width: 58px;
-  height: 82px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 /* Son biten 4 kartın küçülüp masada bekleme alanı */
 .last-trick-box {
   position: fixed;
   right: 12px;
-  bottom: 138px;
+  bottom: 142px;
   z-index: 25;
   background: rgba(15, 23, 42, 0.88);
   border: 1px solid rgba(148, 163, 184, 0.35);
@@ -509,12 +508,36 @@ html, body {
 }
 
 /* =========================================================
-   KART GÖRÜNÜMÜ & ELDEKİ KARTLAR
+   ALT ALAN & KARTLAR
    ========================================================= */
+.bottom-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  z-index: 15;
+}
+
+.seat-bottom-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.my-hand {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: 98px;
+  padding-top: 18px;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .card {
   position: relative;
-  width: 58px;
-  height: 82px;
+  width: 56px;
+  height: 78px;
   border-radius: 8px;
   background: var(--card-bg);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
@@ -543,33 +566,16 @@ html, body {
 }
 
 .card-center {
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   line-height: 1;
   text-align: center;
 }
 
-/* J, Q, K kağıtlarının ortasında koyu mavi harf */
 .card.court-card .card-center {
   color: #1e3a8a;
-  font-size: 1.75rem;
+  font-size: 1.7rem;
   font-weight: 900;
   line-height: 1;
-}
-
-.my-hand-container {
-  padding: 6px 10px 10px;
-  background: rgba(15, 23, 42, 0.85);
-  border-top: 1px solid var(--border-subtle);
-  z-index: 15;
-}
-
-.my-hand {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  min-height: 98px;
-  padding-top: 18px;
-  overflow-x: auto;
 }
 
 .my-hand .card {
@@ -587,7 +593,6 @@ html, body {
   z-index: 10;
 }
 
-/* İlk tıklamada yukarı kalkmış seçili kart */
 .my-hand .card.selected {
   transform: translateY(-20px);
   border-color: var(--accent);
@@ -596,9 +601,9 @@ html, body {
 }
 
 /* =========================================================
-   MODALLAR (OYUN SEÇİMİ & PUAN TABLOSU)
+   MODALLAR & PUAN TABLOSU
    ========================================================= */
-.modal-backdrop {
+.modal {
   position: fixed;
   inset: 0;
   background: rgba(2, 6, 23, 0.78);
@@ -607,10 +612,9 @@ html, body {
   justify-content: center;
   padding: 16px;
   z-index: 50;
-  backdrop-filter: blur(4px);
 }
 
-.modal-card {
+.modal-content {
   width: 100%;
   max-width: 540px;
   max-height: 88dvh;
@@ -626,35 +630,30 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
-}
-
-.modal-title {
-  font-size: 1.15rem;
-  font-weight: 800;
+  margin-bottom: 12px;
 }
 
 .modal-desc {
   font-size: 0.85rem;
   color: var(--text-muted);
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .modal-history {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
-.options-grid {
+.modal-options {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 
 .option-btn {
-  padding: 11px 10px;
+  padding: 10px;
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
   background: #1e293b;
@@ -662,7 +661,6 @@ html, body {
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .option-btn:hover {
@@ -670,29 +668,31 @@ html, body {
   border-color: var(--accent);
 }
 
-/* Puan Tablosu */
-.scoreboard-table {
+.table-wrapper {
+  overflow-x: auto;
+}
+
+#scoreboard-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.8rem;
 }
 
-.scoreboard-table th,
-.scoreboard-table td {
+#scoreboard-table th,
+#scoreboard-table td {
   padding: 7px 6px;
   border-bottom: 1px solid var(--border-subtle);
   text-align: center;
 }
 
-.scoreboard-table th {
+#scoreboard-table th {
   background: #1e293b;
   color: #e2e8f0;
-  font-weight: 700;
   position: sticky;
   top: 0;
 }
 
-.scoreboard-table tfoot td {
+#scoreboard-table tfoot td {
   font-weight: 800;
   background: rgba(245, 158, 11, 0.15);
   color: #fef08a;
@@ -711,11 +711,11 @@ html, body {
 }
 
 /* =========================================================
-   TOAST UYARI MESAJI
+   TOAST & MOBİL
    ========================================================= */
 .toast {
   position: fixed;
-  bottom: 118px;
+  bottom: 120px;
   left: 50%;
   transform: translateX(-50%);
   background: rgba(15, 23, 42, 0.96);
@@ -726,31 +726,28 @@ html, body {
   font-size: 0.85rem;
   font-weight: 600;
   z-index: 100;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
   max-width: 90vw;
   text-align: center;
 }
 
-/* =========================================================
-   MOBİL UYUMLULUK
-   ========================================================= */
 @media (max-width: 600px) {
-  .table-area {
-    grid-template-columns: 74px 1fr 74px;
-    padding: 5px;
-    gap: 4px;
+  .lobby-split {
+    grid-template-columns: 1fr;
+  }
+
+  .middle-row {
+    grid-template-columns: 76px 1fr 76px;
   }
 
   .player-badge {
     padding: 4px 6px;
-    font-size: 0.7rem;
-    min-width: 68px;
-    max-width: 115px;
+    font-size: 0.68rem;
+    max-width: 112px;
   }
 
   .card {
-    width: 50px;
-    height: 72px;
+    width: 48px;
+    height: 68px;
   }
 
   .my-hand .card {
@@ -759,13 +756,13 @@ html, body {
     margin-left: -18px;
   }
 
-  .last-trick-box {
-    bottom: 124px;
-    right: 8px;
-    transform: scale(0.62);
+  .modal-options {
+    grid-template-columns: 1fr;
   }
 
-  .options-grid {
-    grid-template-columns: 1fr;
+  .last-trick-box {
+    bottom: 126px;
+    right: 8px;
+    transform: scale(0.62);
   }
 }
