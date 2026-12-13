@@ -842,17 +842,13 @@ function renderGameUI(room) {
     document.getElementById(`trick-${pos}`).innerHTML = played ? renderCardHTML(played.card, false) : "";
   });
 
-  // Yeşil masada: Sol üstte ceza/koz kutusu, sağ üstte kalan cezalar, ortanın yanında son el
+    // Yeşil masada: Sağ üstte kalan cezalar, ortanın yanında son el
   const tableAreaEl = document.querySelector(".table-area");
   const middleRowEl = document.querySelector(".middle-row");
   const centerFeltEl = document.querySelector(".center-felt");
 
   if (tableAreaEl) {
     tableAreaEl.querySelectorAll(".active-game-box, .remaining-penalties-bar").forEach(el => el.remove());
-    tableAreaEl.insertAdjacentHTML(
-      "afterbegin",
-      `<div class="active-game-box">${activeGameText}</div>`
-    );
     const remHtml = renderRemainingPenaltiesBar(room);
     if (remHtml) {
       tableAreaEl.insertAdjacentHTML("beforeend", remHtml);
@@ -977,11 +973,10 @@ function updateBannerAndModals(room) {
     return;
   }
 
-  modal.classList.add("hidden");
-  const turnName = players[room.turnIndex]?.name || "Oyuncu";
-  banner.textContent = room.turnIndex === mySeatIndex
-    ? "Sıra SENDE! Bir kart oyna."
-    : `Sıra ${turnName} oyuncusunda...`;
+    modal.classList.add("hidden");
+  banner.textContent = room.currentGame
+    ? `${room.currentGame.label} (${players[room.currentGame.selectorIndex]?.name || ""})`
+    : "Oyun Hazırlanıyor...";
 }
 
 function openDraftPenaltyModal(room) {
