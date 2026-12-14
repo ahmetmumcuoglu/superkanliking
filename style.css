@@ -988,3 +988,21 @@ html, body {
     margin-bottom: 10px;
   }
 }
+
+/* =========================================================
+   ORTA KARTLARIN TAM OPAK GÖRÜNÜMÜ
+   ========================================================= */
+.center-felt .trick-slot {
+  position: relative;
+  z-index: 5;
+}
+
+.center-felt .card {
+  position: relative;
+  z-index: 6;
+  opacity: 1 !important;
+  background: var(--card-bg) !important;
+  background-color: #ffffff !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
