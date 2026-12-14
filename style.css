@@ -432,7 +432,11 @@ html, body {
 .slot-top    { grid-area: top; align-self: start; }
 .slot-left   { grid-area: left; justify-self: start; }
 .slot-right  { grid-area: right; justify-self: end; }
-.slot-bottom { grid-area: bottom; align-self: end; }
+.slot-bottom {
+  grid-area: bottom;
+  align-self: end;
+  margin-bottom: 12px;
+}
 
 .felt-bg-image {
   position: absolute;
@@ -972,5 +976,15 @@ html, body {
     font-size: 0.7rem;
     padding: 5px 8px;
     max-width: 165px;
+  }
+
+   .center-felt {
+    width: 268px;
+    height: 252px;
+    padding: 10px 10px 18px;
+  }
+
+  .slot-bottom {
+    margin-bottom: 10px;
   }
 }
