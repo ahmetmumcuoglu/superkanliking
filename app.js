@@ -419,10 +419,11 @@ function validateCardPlay(room, seatIndex, card) {
   }
 
   if (room.status !== "playing") return "Şu an kart atma aşamasında değiliz.";
+  const trick = room.trick || [];
+  if (trick.length >= 4) return "El toplanıyor, bekle...";
   if (room.turnIndex !== seatIndex) return "Sıra sende değil!";
 
   const myCards = (room.hands && room.hands[seatIndex]) || [];
-  const trick = room.trick || [];
   const game = room.currentGame;
 
   if (trick.length === 0) {
@@ -656,6 +657,7 @@ async function resolveTrick(room, updatedHand, trick) {
   await roomRef.update({
     [`hands/${mySeatIndex}`]: updatedHand,
     trick,
+    turnIndex: null, // El toplanırken kimse kart atamasın
     heartBroken: trickHasHeart,
     handPenaltyCards: newHandPenaltyCards,
     tricksWon: newTricksWon,
