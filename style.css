@@ -477,53 +477,6 @@ html, body {
 }
 
 /* Son el: koyu yeşil alanı küçültmeden sağ yanında durur */
-.last-trick-box {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%) scale(0.84);
-  transform-origin: right center;
-  background: rgba(15, 23, 42, 0.78);
-  border: 1px solid rgba(148, 163, 184, 0.34);
-  border-radius: 12px;
-  padding: 6px 8px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
-  z-index: 14;
-}
-
-.last-trick-title {
-  font-size: 0.72rem;
-  color: #cbd5e1;
-  margin-bottom: 4px;
-  text-align: center;
-  font-weight: 600;
-}
-
-.last-trick-cards {
-  display: grid;
-  grid-template-columns: repeat(2, 56px);
-  gap: 4px;
-}
-
-.last-trick-cards .card {
-  width: 56px;
-  height: 78px;
-  padding: 4px 5px;
-  cursor: default;
-}
-
-.last-trick-cards .card-corner {
-  font-size: 0.7rem;
-}
-
-.last-trick-cards .card-center {
-  font-size: 1.25rem;
-}
-
-.last-trick-cards .card.court-card .card-center {
-  font-size: 1.65rem;
-}
-
 /* İsim kutuları: büyütülmüş font ve kartlarla çakışmayan konum */
 .player-badge {
   background: rgba(15, 23, 42, 0.9);
@@ -987,35 +940,6 @@ html, body {
     grid-template-columns: 1fr;
   }
 
-  .last-trick-box {
-    position: static;
-    transform: scale(0.8);
-    transform-origin: center;
-    padding: 4px 6px;
-  }
-
-  .last-trick-cards {
-    grid-template-columns: repeat(4, 48px);
-    gap: 3px;
-  }
-
-  .last-trick-cards .card {
-    width: 48px;
-    height: 68px;
-  }
-
-  .last-trick-cards .card-corner {
-    font-size: 0.64rem;
-  }
-
-  .last-trick-cards .card-center {
-    font-size: 1.1rem;
-  }
-
-  .last-trick-cards .card.court-card .card-center {
-    font-size: 1.45rem;
-  }
-
   .remaining-penalties-bar {
     top: 6px;
     right: 8px;
@@ -1051,4 +975,151 @@ html, body {
   background-color: #ffffff !important;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+/* =========================================================
+   SON EL BUTONU (sürüklenebilir) & AÇILAN KARTLAR
+   ========================================================= */
+.last-trick-widget {
+  position: fixed;
+  z-index: 40; /* modalların (50) altında */
+}
+
+.last-trick-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.92);
+  color: var(--text-main);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: grab;
+  touch-action: none; /* dokunmatikte sürüklerken sayfa kaymasın */
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.last-trick-btn:hover {
+  border-color: var(--accent);
+}
+
+.last-trick-btn-icon {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.last-trick-btn.empty {
+  opacity: 0.5;
+}
+
+.last-trick-widget.dragging .last-trick-btn {
+  cursor: grabbing;
+  border-color: var(--accent);
+}
+
+.last-trick-popover {
+  position: fixed;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  border-radius: 14px;
+  padding: 10px 12px 12px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+.last-trick-popover-title {
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.last-trick-popover-cards {
+  display: flex;
+  gap: 10px;
+}
+
+.last-trick-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Normal (eldeki) kart büyüklüğü */
+.last-trick-popover .card {
+  width: 88px;
+  height: 124px;
+  padding: 6px 7px;
+  border-radius: 10px;
+  cursor: default;
+}
+
+.last-trick-popover .card-corner {
+  font-size: 0.92rem;
+}
+
+.last-trick-popover .card-center {
+  font-size: 1.85rem;
+}
+
+.last-trick-popover .card.court-card .card-center {
+  font-size: 2.45rem;
+}
+
+.last-trick-item.winner .card {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 8px 18px rgba(245, 158, 11, 0.35);
+}
+
+.last-trick-name {
+  font-size: 0.78rem;
+  color: var(--text-main);
+  max-width: 88px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.last-trick-won {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+@media (max-width: 600px) {
+  .last-trick-btn {
+    padding: 7px 11px;
+    font-size: 0.78rem;
+  }
+
+  .last-trick-popover-cards {
+    gap: 6px;
+  }
+
+  .last-trick-popover .card {
+    width: 72px;
+    height: 102px;
+  }
+
+  .last-trick-popover .card-corner {
+    font-size: 0.8rem;
+  }
+
+  .last-trick-popover .card-center {
+    font-size: 1.55rem;
+  }
+
+  .last-trick-popover .card.court-card .card-center {
+    font-size: 2.05rem;
+  }
+
+  .last-trick-name {
+    max-width: 72px;
+  }
 }

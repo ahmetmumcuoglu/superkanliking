@@ -548,15 +548,13 @@ async function playCard(cardId) {
     const currentTrick = room.trick || [];
     const updatedTrick = [...currentTrick, { seat: mySeatIndex, card }];
     const nextHeartBroken = Boolean(room.heartBroken) || card.suit === "H";
-    const clearLastTrick = currentTrick.length === 0 ? { lastTrick: null } : {};
 
     if (updatedTrick.length < 4) {
       await roomRef.update({
         [`hands/${mySeatIndex}`]: updatedHand,
         trick: updatedTrick,
         heartBroken: nextHeartBroken,
-        turnIndex: (mySeatIndex + 1) % 4,
-        ...clearLastTrick
+        turnIndex: (mySeatIndex + 1) % 4
       });
       return;
     }
@@ -567,14 +565,13 @@ async function playCard(cardId) {
   }
 }
 
-async function resolveTrick(room, updatedHand, trick) {
-  const game = room.currentGame;
+// Bir elde (trick) kartı alan oyuncunun kaydını döndürür: { seat, card }
+function getTrickWinner(trick, game) {
   const leadSuit = trick[0].card.suit;
-
   let winner = trick[0];
   for (let i = 1; i < trick.length; i++) {
     const current = trick[i];
-    if (game.isTrump) {
+    if (game && game.isTrump) {
       if (current.card.suit === game.trumpSuit && winner.card.suit !== game.trumpSuit) {
         winner = current;
       } else if (current.card.suit === winner.card.suit && current.card.rank > winner.card.rank) {
@@ -586,6 +583,12 @@ async function resolveTrick(room, updatedHand, trick) {
       }
     }
   }
+  return winner;
+}
+
+async function resolveTrick(room, updatedHand, trick) {
+  const game = room.currentGame;
+  const winner = getTrickWinner(trick, game);
 
   let trickPoints = 0;
   if (game.isTrump) {
@@ -959,21 +962,199 @@ function renderRemainingPenaltiesBar(room) {
   `;
 }
 
-function renderLastTrickBox(room) {
-  const lastTrick = room.lastTrick;
-  if (!Array.isArray(lastTrick) || lastTrick.length === 0 || room.status !== "playing") {
-    return "";
+// =========================================================
+// SON EL BUTONU (sürüklenebilir, üzerine gelince 4 kartı açar)
+// =========================================================
+const LAST_TRICK_POS_KEY = "king.lastTrickPos"; // Konum bu cihazda saklanır
+let lastTrickRenderedKey = null;
+let lastTrickPinned = false;
+let lastTrickHideTimer = null;
+
+function updateLastTrickWidget(room) {
+  const widget = document.getElementById("last-trick-widget");
+  const btn = document.getElementById("last-trick-btn");
+  const popover = document.getElementById("last-trick-popover");
+
+  if (room.status !== "playing") {
+    widget.classList.add("hidden");
+    hideLastTrickPopover(true);
+    lastTrickRenderedKey = null;
+    return;
   }
 
-  return `
-    <div class="last-trick-box" title="Son biten el">
-      <div class="last-trick-title">Son El</div>
-      <div class="last-trick-cards">
-        ${lastTrick.map(item => renderCardHTML(item.card, false, false)).join("")}
-      </div>
+  const wasHidden = widget.classList.contains("hidden");
+  widget.classList.remove("hidden");
+  if (wasHidden) applyLastTrickPosition();
+
+  const lastTrick = Array.isArray(room.lastTrick) ? room.lastTrick : [];
+  const hasTrick = lastTrick.length > 0;
+  btn.classList.toggle("empty", !hasTrick);
+  if (!hasTrick) hideLastTrickPopover(true);
+
+  const key = lastTrick.map(t => `${t.seat}:${t.card.id}`).join("|");
+  if (key === lastTrickRenderedKey) return;
+  lastTrickRenderedKey = key;
+
+  if (!hasTrick) {
+    popover.innerHTML = "";
+    return;
+  }
+
+  const players = room.players || {};
+  const winner = getTrickWinner(lastTrick, room.currentGame);
+  popover.innerHTML = `
+    <div class="last-trick-popover-title">Son El</div>
+    <div class="last-trick-popover-cards">
+      ${lastTrick.map(item => `
+        <div class="last-trick-item ${item.seat === winner.seat ? "winner" : ""}">
+          ${renderCardHTML(item.card, false, false)}
+          <div class="last-trick-name">${players[item.seat]?.name || "?"}</div>
+          ${item.seat === winner.seat ? `<div class="last-trick-won">Aldı</div>` : ""}
+        </div>
+      `).join("")}
     </div>
   `;
+  if (!popover.classList.contains("hidden")) positionLastTrickPopover();
 }
+
+function showLastTrickPopover() {
+  clearTimeout(lastTrickHideTimer);
+  const btn = document.getElementById("last-trick-btn");
+  const popover = document.getElementById("last-trick-popover");
+  if (btn.classList.contains("empty")) return;
+  popover.classList.remove("hidden");
+  positionLastTrickPopover();
+}
+
+function hideLastTrickPopover(force = false) {
+  clearTimeout(lastTrickHideTimer);
+  if (lastTrickPinned && !force) return;
+  if (force) lastTrickPinned = false;
+  document.getElementById("last-trick-popover").classList.add("hidden");
+}
+
+// Açılan kartları butonun üstüne (yer yoksa altına) ve ekranın içinde kalacak şekilde yerleştir
+function positionLastTrickPopover() {
+  const btnRect = document.getElementById("last-trick-btn").getBoundingClientRect();
+  const popover = document.getElementById("last-trick-popover");
+  const pRect = popover.getBoundingClientRect();
+  const margin = 8;
+
+  let top = btnRect.top - pRect.height - margin;
+  if (top < margin) top = btnRect.bottom + margin;
+  top = Math.min(Math.max(margin, top), window.innerHeight - pRect.height - margin);
+
+  let left = btnRect.left + btnRect.width / 2 - pRect.width / 2;
+  left = Math.min(Math.max(margin, left), window.innerWidth - pRect.width - margin);
+
+  popover.style.left = `${left}px`;
+  popover.style.top = `${top}px`;
+}
+
+function readLastTrickPosition() {
+  try {
+    const pos = JSON.parse(localStorage.getItem(LAST_TRICK_POS_KEY));
+    if (pos && Number.isFinite(pos.x) && Number.isFinite(pos.y)) return pos;
+  } catch (e) { /* geçersiz kayıt: varsayılana dön */ }
+  return null;
+}
+
+// Konum ekran oranı olarak saklanır; pencere boyutu değişince de ekranın içinde kalır
+function applyLastTrickPosition(pos = readLastTrickPosition()) {
+  const widget = document.getElementById("last-trick-widget");
+  const w = widget.offsetWidth || 90;
+  const h = widget.offsetHeight || 40;
+  const maxX = Math.max(0, window.innerWidth - w);
+  const maxY = Math.max(0, window.innerHeight - h);
+
+  const x = pos ? pos.x * window.innerWidth : maxX - 16; // varsayılan: sağ alt, masa ile kendi ismin arası
+  const y = pos ? pos.y * window.innerHeight : window.innerHeight * 0.72;
+
+  widget.style.left = `${Math.min(Math.max(0, x), maxX)}px`;
+  widget.style.top = `${Math.min(Math.max(0, y), maxY)}px`;
+}
+
+function setupLastTrickWidget() {
+  const widget = document.getElementById("last-trick-widget");
+  const btn = document.getElementById("last-trick-btn");
+  const popover = document.getElementById("last-trick-popover");
+  let drag = null;
+
+  // Fare ile üzerine gelince aç, çıkınca kapat
+  [btn, popover].forEach(el => {
+    el.addEventListener("pointerenter", e => {
+      if (e.pointerType === "mouse" && !drag?.moved) showLastTrickPopover();
+    });
+    el.addEventListener("pointerleave", e => {
+      if (e.pointerType === "mouse") {
+        lastTrickHideTimer = setTimeout(() => hideLastTrickPopover(), 150);
+      }
+    });
+  });
+
+  // Sürükle-bırak (fare ve dokunmatik); sürüklemeden tıklamak kartları sabitler/kapatır
+  btn.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    const rect = widget.getBoundingClientRect();
+    drag = { startX: e.clientX, startY: e.clientY, offX: e.clientX - rect.left, offY: e.clientY - rect.top, moved: false };
+    btn.setPointerCapture(e.pointerId);
+  });
+
+  btn.addEventListener("pointermove", e => {
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      widget.classList.add("dragging");
+      hideLastTrickPopover(true);
+    }
+    applyLastTrickPosition({
+      x: (e.clientX - drag.offX) / window.innerWidth,
+      y: (e.clientY - drag.offY) / window.innerHeight
+    });
+  });
+
+  const endDrag = e => {
+    if (!drag) return;
+    const wasDrag = drag.moved;
+    drag = null;
+    widget.classList.remove("dragging");
+    if (btn.hasPointerCapture(e.pointerId)) btn.releasePointerCapture(e.pointerId);
+
+    if (wasDrag) {
+      const rect = widget.getBoundingClientRect();
+      localStorage.setItem(LAST_TRICK_POS_KEY, JSON.stringify({
+        x: rect.left / window.innerWidth,
+        y: rect.top / window.innerHeight
+      }));
+      return;
+    }
+
+    if (e.type !== "pointerup") return;
+    // Tıklama: kartları açık sabitle / kapat (dokunmatik ekranlarda açmanın yolu)
+    if (lastTrickPinned) {
+      hideLastTrickPopover(true);
+    } else {
+      lastTrickPinned = true;
+      showLastTrickPopover();
+    }
+  };
+  btn.addEventListener("pointerup", endDrag);
+  btn.addEventListener("pointercancel", endDrag);
+
+  // Dışarı tıklayınca sabitlenmiş kartları kapat
+  document.addEventListener("pointerdown", e => {
+    if (lastTrickPinned && !widget.contains(e.target)) hideLastTrickPopover(true);
+  });
+
+  window.addEventListener("resize", () => {
+    if (widget.classList.contains("hidden")) return;
+    applyLastTrickPosition();
+    if (!popover.classList.contains("hidden")) positionLastTrickPopover();
+  });
+}
+
+setupLastTrickWidget();
 
 function renderGameUI(room) {
   const players = room.players || {};
@@ -1018,9 +1199,15 @@ function renderGameUI(room) {
     </div>
   `;
 
+  // Masa boşsa (yeni el başlamadıysa) son biten el, ilk kart atılana kadar ortada kalır
+  const currentTrick = room.trick || [];
+  const shownTrick = currentTrick.length > 0
+    ? currentTrick
+    : (room.status === "playing" && Array.isArray(room.lastTrick) ? room.lastTrick : []);
+
   ["top", "left", "right", "bottom"].forEach(pos => {
     const sIdx = seatMap[pos];
-    const played = (room.trick || []).find(t => t.seat === sIdx);
+    const played = shownTrick.find(t => t.seat === sIdx);
     document.getElementById(`trick-${pos}`).innerHTML = played ? renderCardHTML(played.card, false) : "";
   });
 
@@ -1044,11 +1231,6 @@ function renderGameUI(room) {
       centerFeltEl.parentNode.insertBefore(groupEl, centerFeltEl);
       groupEl.appendChild(centerFeltEl);
     }
-    groupEl.querySelectorAll(".last-trick-box").forEach(el => el.remove());
-    const lastTrickHtml = renderLastTrickBox(room);
-    if (lastTrickHtml) {
-      groupEl.insertAdjacentHTML("beforeend", lastTrickHtml);
-    }
   }
 
   const myHandEl = document.getElementById("my-hand");
@@ -1068,6 +1250,7 @@ function renderGameUI(room) {
 
   updateBannerAndModals(room);
   updateManualFinishUI(room);
+  updateLastTrickWidget(room);
 }
 
 function renderSequenceTracker(room) {
