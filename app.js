@@ -110,6 +110,19 @@ function renderCardHTML(card, clickable = false, isSelected = false, isPremove =
   `;
 }
 
+// Ceza kartlarını oyuncu kutusunda göstermek için küçük tam kart
+function renderMiniCardHTML(card) {
+  const isRed = card.suit === "H" || card.suit === "D";
+  const rLabel = RANK_LABELS[card.rank] || card.rank;
+  const sSymbol = SUIT_SYMBOLS[card.suit];
+  return `
+    <div class="mini-card ${isRed ? "red" : "black"}" data-card-id="${card.id}">
+      <div class="mini-card-corner">${rLabel}${sSymbol}</div>
+      <div class="mini-card-center">${sSymbol}</div>
+    </div>
+  `;
+}
+
 function getRemainingPenaltyCards(room) {
   const game = room.currentGame;
   if (!game || game.isTrump) return [];
@@ -919,14 +932,10 @@ function renderSeatExtras(room, seatIdx) {
   }
 
   if (!game.isTrump && ["no_hearts", "no_men", "no_queens"].includes(game.type)) {
-    const cards = room.handPenaltyCards?.[seatIdx] || [];
+    // Oyuncuya doğru uçmakta olan kartlar, animasyon bitene kadar gösterilmez
+    const cards = (room.handPenaltyCards?.[seatIdx] || []).filter(c => !flyingPenaltyIds.has(c.id));
     if (cards.length > 0) {
-      html += `<div class="penalty-corners">${cards.map(c => {
-        const isRed = c.suit === "H" || c.suit === "D";
-        const rLabel = RANK_LABELS[c.rank] || c.rank;
-        const sSymbol = SUIT_SYMBOLS[c.suit];
-        return `<span class="corner-badge ${isRed ? "red" : "black"}">${rLabel}${sSymbol}</span>`;
-      }).join("")}</div>`;
+      html += `<div class="penalty-cards">${cards.map(renderMiniCardHTML).join("")}</div>`;
     }
   }
 
@@ -960,6 +969,127 @@ function renderRemainingPenaltiesBar(room) {
       }
     </div>
   `;
+}
+
+// =========================================================
+// BİTEN EL: ŞEFFAFLAŞMA & CEZA KARTLARININ ALANA UÇMASI
+// =========================================================
+const TRICK_SHOW_MS = 500;   // 4. kart atıldıktan sonra kartların net göründüğü süre
+const PENALTY_FLY_MS = 700;  // Ceza kartlarının oyuncuya uçuş süresi
+let completedTrickKey = null;
+let completedTrickAt = 0;
+const flyingPenaltyIds = new Set();
+
+function getSeatMap() {
+  return {
+    bottom: mySeatIndex,
+    right: (mySeatIndex + 1) % 4,
+    top: (mySeatIndex + 2) % 4,
+    left: (mySeatIndex + 3) % 4
+  };
+}
+
+function getSeatPosition(seat) {
+  const map = getSeatMap();
+  return Object.keys(map).find(pos => map[pos] === seat);
+}
+
+// Bu elde (trick) alan oyuncuya giden ceza kartları
+function getTrickPenaltyCards(trick, game, trickNumber) {
+  if (!game || game.isTrump) return [];
+  const cards = trick.map(t => t.card);
+  switch (game.type) {
+    case "no_hearts": return cards.filter(c => c.suit === "H");
+    case "no_men":    return cards.filter(c => c.rank === 11 || c.rank === 13);
+    case "no_queens": return cards.filter(c => c.rank === 12);
+    case "rifki":     return cards.filter(c => c.suit === "H" && c.rank === 13);
+    case "no_tricks": return cards;
+    case "last_two":  return trickNumber >= 12 ? cards : [];
+    default:          return [];
+  }
+}
+
+// 4 kart tamamlanınca: kısa süre net göster, sonra şeffaflaştır ve ceza kartlarını uçur.
+// Dönüş: tamamlanmış el şu an şeffaf mı gösterilmeli
+function trackCompletedTrick(room) {
+  const trick = room.trick || [];
+  if (room.status !== "playing" || trick.length < 4) return false;
+
+  const key = `${room.handNumber}#${room.trickNumber}#` + trick.map(t => `${t.seat}:${t.card.id}`).join("|");
+  if (key === completedTrickKey) {
+    return Date.now() - completedTrickAt >= TRICK_SHOW_MS;
+  }
+
+  completedTrickKey = key;
+  completedTrickAt = Date.now();
+
+  const winner = getTrickWinner(trick, room.currentGame);
+  const penaltyCards = getTrickPenaltyCards(trick, room.currentGame, room.trickNumber);
+  penaltyCards.forEach(c => flyingPenaltyIds.add(c.id));
+
+  setTimeout(() => {
+    if (completedTrickKey !== key) return;
+    document.querySelectorAll(".center-felt .trick-slot").forEach(slot => {
+      if (slot.querySelector(".card")) slot.classList.add("finished");
+    });
+    animatePenaltyCards(penaltyCards, trick, winner.seat);
+  }, TRICK_SHOW_MS);
+
+  return false;
+}
+
+function animatePenaltyCards(penaltyCards, trick, winnerSeat) {
+  const done = () => {
+    penaltyCards.forEach(c => flyingPenaltyIds.delete(c.id));
+    if (currentRoomData && document.getElementById("game-screen").classList.contains("active")) {
+      renderGameUI(currentRoomData);
+    }
+  };
+  if (penaltyCards.length === 0) return;
+
+  const winnerPos = getSeatPosition(winnerSeat);
+  const target = document.querySelector(
+    winnerPos === "bottom" ? "#seat-bottom .player-badge" : `#seat-${winnerPos} .player-badge`
+  );
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!target || reduceMotion) return done();
+
+  const tRect = target.getBoundingClientRect();
+  const tx = tRect.left + tRect.width / 2;
+  const ty = tRect.top + tRect.height / 2;
+
+  const animations = penaltyCards.map((card, i) => {
+    const play = trick.find(t => t.card.id === card.id);
+    const source = play && document.querySelector(`#trick-${getSeatPosition(play.seat)} .card`);
+    if (!source) return Promise.resolve();
+
+    const sRect = source.getBoundingClientRect();
+    const clone = source.cloneNode(true);
+    clone.classList.add("flying-card");
+    Object.assign(clone.style, {
+      left: `${sRect.left}px`,
+      top: `${sRect.top}px`,
+      width: `${sRect.width}px`,
+      height: `${sRect.height}px`
+    });
+    document.body.appendChild(clone);
+
+    const dx = tx - (sRect.left + sRect.width / 2);
+    const dy = ty - (sRect.top + sRect.height / 2);
+    const anim = clone.animate([
+      { transform: "translate(0, 0) scale(1)", opacity: 1 },
+      { transform: `translate(${dx * 0.85}px, ${dy * 0.85}px) scale(0.55)`, opacity: 1, offset: 0.8 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.4)`, opacity: 0 }
+    ], { duration: PENALTY_FLY_MS, delay: i * 70, easing: "cubic-bezier(0.45, 0, 0.25, 1)", fill: "forwards" });
+
+    return anim.finished.catch(() => {}).finally(() => clone.remove());
+  });
+
+  Promise.all(animations).then(() => {
+    done();
+    target.classList.add("penalty-hit");
+    setTimeout(() => target.classList.remove("penalty-hit"), 450);
+  });
 }
 
 // =========================================================
@@ -1002,16 +1132,31 @@ function updateLastTrickWidget(room) {
 
   const players = room.players || {};
   const winner = getTrickWinner(lastTrick, room.currentGame);
+  // Oyuncunun bakış açısına göre: kendisi güney, karşısı kuzey, sağı doğu, solu batı
+  const seatMap = getSeatMap();
+  const directions = [
+    { pos: "top", cls: "dir-north" },
+    { pos: "left", cls: "dir-west" },
+    { pos: "right", cls: "dir-east" },
+    { pos: "bottom", cls: "dir-south" }
+  ];
   popover.innerHTML = `
     <div class="last-trick-popover-title">Son El</div>
-    <div class="last-trick-popover-cards">
-      ${lastTrick.map(item => `
-        <div class="last-trick-item ${item.seat === winner.seat ? "winner" : ""}">
-          ${renderCardHTML(item.card, false, false)}
-          <div class="last-trick-name">${players[item.seat]?.name || "?"}</div>
-          ${item.seat === winner.seat ? `<div class="last-trick-won">Aldı</div>` : ""}
-        </div>
-      `).join("")}
+    <div class="last-trick-compass">
+      ${directions.map(({ pos, cls }) => {
+        const seat = seatMap[pos];
+        const item = lastTrick.find(t => t.seat === seat);
+        if (!item) return "";
+        const isWinner = seat === winner.seat;
+        const name = seat === mySeatIndex ? "Sen" : (players[seat]?.name || "?");
+        return `
+          <div class="last-trick-item ${cls} ${isWinner ? "winner" : ""}">
+            ${renderCardHTML(item.card, false, false)}
+            <div class="last-trick-name">${name}</div>
+            ${isWinner ? `<div class="last-trick-won">Aldı</div>` : ""}
+          </div>
+        `;
+      }).join("")}
     </div>
   `;
   if (!popover.classList.contains("hidden")) positionLastTrickPopover();
@@ -1170,12 +1315,8 @@ function renderGameUI(room) {
 
   renderSequenceTracker(room);
 
-  const seatMap = {
-    bottom: mySeatIndex,
-    right: (mySeatIndex + 1) % 4,
-    top: (mySeatIndex + 2) % 4,
-    left: (mySeatIndex + 3) % 4
-  };
+  const seatMap = getSeatMap();
+  const completedTrickFaded = trackCompletedTrick(room);
 
   ["top", "left", "right"].forEach(pos => {
     const sIdx = seatMap[pos];
@@ -1201,14 +1342,18 @@ function renderGameUI(room) {
 
   // Masa boşsa (yeni el başlamadıysa) son biten el, ilk kart atılana kadar ortada kalır
   const currentTrick = room.trick || [];
-  const shownTrick = currentTrick.length > 0
-    ? currentTrick
-    : (room.status === "playing" && Array.isArray(room.lastTrick) ? room.lastTrick : []);
+  const showingLastTrick = currentTrick.length === 0 &&
+    room.status === "playing" && Array.isArray(room.lastTrick);
+  const shownTrick = showingLastTrick ? room.lastTrick : currentTrick;
+  // Biten el (4 kart tamamlandı veya ortada bekleyen son el) yarı şeffaf gösterilir
+  const fadeTrick = showingLastTrick || (currentTrick.length >= 4 && completedTrickFaded);
 
   ["top", "left", "right", "bottom"].forEach(pos => {
     const sIdx = seatMap[pos];
     const played = shownTrick.find(t => t.seat === sIdx);
-    document.getElementById(`trick-${pos}`).innerHTML = played ? renderCardHTML(played.card, false) : "";
+    const slot = document.getElementById(`trick-${pos}`);
+    slot.innerHTML = played ? renderCardHTML(played.card, false) : "";
+    slot.classList.toggle("finished", Boolean(played) && fadeTrick);
   });
 
   const tableAreaEl = document.querySelector(".table-area");

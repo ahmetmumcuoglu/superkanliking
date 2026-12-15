@@ -550,15 +550,6 @@ html, body {
   border-color: rgba(74, 222, 128, 0.5);
 }
 
-.penalty-corners {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 2px;
-  margin-top: 4px;
-  max-width: 155px;
-}
-
 .corner-badge {
   font-size: 0.68rem;
   font-weight: 800;
@@ -1039,11 +1030,6 @@ html, body {
   margin-bottom: 8px;
 }
 
-.last-trick-popover-cards {
-  display: flex;
-  gap: 10px;
-}
-
 .last-trick-item {
   display: flex;
   flex-direction: column;
@@ -1098,10 +1084,6 @@ html, body {
     font-size: 0.78rem;
   }
 
-  .last-trick-popover-cards {
-    gap: 6px;
-  }
-
   .last-trick-popover .card {
     width: 72px;
     height: 102px;
@@ -1121,5 +1103,122 @@ html, body {
 
   .last-trick-name {
     max-width: 72px;
+  }
+}
+
+/* =========================================================
+   BİTEN EL ŞEFFAFLIĞI, CEZA ANİMASYONU & CEZA MİNİ KARTLARI
+   ========================================================= */
+/* Biten el: sıradaki kart atılana kadar ortada yarı şeffaf kalır */
+.center-felt .trick-slot .card {
+  transition: opacity 0.35s ease;
+}
+
+.center-felt .trick-slot.finished .card {
+  opacity: 0.45 !important;
+}
+
+/* Alan oyuncuya uçan ceza kartı */
+.flying-card {
+  position: fixed;
+  margin: 0;
+  z-index: 45;
+  pointer-events: none;
+  transition: none;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+/* Kart oyuncuya ulaştığında isim kutusu kısa bir an parlar */
+.player-badge.penalty-hit {
+  animation: penalty-hit 0.45s ease;
+}
+
+@keyframes penalty-hit {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.9); transform: scale(1); }
+  40% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.45); transform: scale(1.06); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); transform: scale(1); }
+}
+
+/* Oyuncu kutusundaki ceza kartları: tam kart şeklinde, normal kartlardan küçük */
+.penalty-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 4px;
+  margin-top: 6px;
+  padding-left: 14px; /* kartlar üst üste bindiği için, satır başında hizalama */
+  max-width: 190px;
+}
+
+.mini-card {
+  width: 34px;
+  height: 48px;
+  margin-left: -14px;
+  padding: 2px 3px;
+  border-radius: 5px;
+  border: 1px solid #cbd5e1;
+  background: var(--card-bg);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.mini-card.red {
+  color: var(--card-red);
+}
+
+.mini-card.black {
+  color: var(--card-black);
+}
+
+.mini-card-corner {
+  font-size: 0.66rem;
+}
+
+.mini-card-center {
+  font-size: 1.05rem;
+  text-align: center;
+  padding-bottom: 3px;
+}
+
+/* Son El penceresi: kartlar masadaki gibi yön düzeninde */
+.last-trick-compass {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  grid-template-rows: repeat(4, auto);
+  column-gap: 10px;
+  justify-items: center;
+}
+
+.last-trick-compass .dir-north { grid-column: 2; grid-row: 1 / span 2; }
+.last-trick-compass .dir-west  { grid-column: 1; grid-row: 2 / span 2; align-self: center; }
+.last-trick-compass .dir-east  { grid-column: 3; grid-row: 2 / span 2; align-self: center; }
+.last-trick-compass .dir-south { grid-column: 2; grid-row: 3 / span 2; margin-top: 6px; }
+
+@media (max-width: 600px) {
+  .mini-card {
+    width: 28px;
+    height: 40px;
+    margin-left: -12px;
+  }
+
+  .penalty-cards {
+    padding-left: 12px;
+    max-width: 120px;
+  }
+
+  .mini-card-corner {
+    font-size: 0.58rem;
+  }
+
+  .mini-card-center {
+    font-size: 0.9rem;
+  }
+
+  .last-trick-compass {
+    column-gap: 6px;
   }
 }
