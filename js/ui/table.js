@@ -12,6 +12,7 @@ import { flyingPenaltyIds, trackCompletedTrick } from "./animations.js";
 import { getSeatMap, renderCardHTML, renderMiniCardHTML } from "./common.js";
 import { updateLastTrickWidget } from "./last-trick.js";
 import { renderScoreboard } from "./scoreboard.js";
+import { maybePlayWinAnimation } from "./win-animation.js";
 
 export function renderSeatExtras(room, seatIdx) {
   const game = room.currentGame;
@@ -232,6 +233,7 @@ export function updateBannerAndModals(room) {
     banner.textContent = "Oyun Bitti! Sonuçları görmek için Puan Tablosuna tıklayın.";
     scoreboardModal.classList.remove("hidden");
     renderScoreboard(room);
+    maybePlayWinAnimation(room); // Puan tablosunun üstünde; dokununca kapanır
     return;
   }
 
