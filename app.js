@@ -386,7 +386,9 @@ async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
       tricksWon: [0, 0, 0, 0],
       remainingToPositive: [0, 0, 0, 0],
       nextHandNo: null,
-      summaryUntil: null
+      summaryUntil: null,
+      claim: null,
+      openHands: null
     });
     return;
   }
@@ -419,7 +421,9 @@ async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
     tricksWon: [0, 0, 0, 0],
     remainingToPositive: initialRemaining,
     nextHandNo: null,
-    summaryUntil: null
+    summaryUntil: null,
+    claim: null,
+    openHands: null
   });
 }
 
@@ -435,6 +439,7 @@ function validateCardPlay(room, seatIndex, card) {
   }
 
   if (room.status !== "playing") return "Şu an kart atma aşamasında değiliz.";
+  if (room.claim?.status === "pending") return "El açma oylaması sürüyor, sonucu bekleniyor.";
   const trick = room.trick || [];
   if (trick.length >= 4) return "El toplanıyor, bekle...";
   if (room.turnIndex !== seatIndex) return "Sıra sende değil!";
@@ -713,18 +718,10 @@ async function resolveTrick(room, updatedHand, trick) {
   }, 1100);
 }
 
-async function finishHand(room, rawPoints) {
-  selectedCardId = null;
-  premoveCardId = null;
-  isPlayingCard = false;
+// El bittiğinde yazılacak alanlar (seçen oyuncunun puanı 2x). extraRow puan tablosu satırına eklenir.
+function buildHandFinishFields(room, rawPoints, extraRow = {}) {
   const game = room.currentGame;
-
-  const finalPoints = rawPoints.map((pts, idx) => {
-    if (idx === game.selectorIndex) {
-      return pts * 2;
-    }
-    return pts;
-  });
+  const finalPoints = rawPoints.map((pts, idx) => (idx === game.selectorIndex ? pts * 2 : pts));
 
   const scoreboard = [...(room.scoreboard || [])];
   scoreboard.push({
@@ -732,30 +729,27 @@ async function finishHand(room, rawPoints) {
     gameLabel: game.label,
     selectorIndex: game.selectorIndex,
     is2x: true,
-    points: finalPoints
+    points: finalPoints,
+    ...extraRow
   });
 
   const nextHandNo = room.handNumber + 1;
-
+  const fields = { scoreboard, trick: [], lastTrick: null, claim: null };
   if (nextHandNo > 20) {
-    await roomRef.update({
-      scoreboard,
-      trick: [],
-      lastTrick: null,
-      status: "finished"
-    });
-    return;
+    fields.status = "finished";
+  } else {
+    fields.status = "round_summary";
+    fields.nextHandNo = nextHandNo;
+    fields.summaryUntil = Date.now() + 2800;
   }
+  return fields;
+}
 
-  const summaryUntil = Date.now() + 2800;
-  await roomRef.update({
-    scoreboard,
-    trick: [],
-    lastTrick: null,
-    status: "round_summary",
-    nextHandNo,
-    summaryUntil
-  });
+async function finishHand(room, rawPoints) {
+  selectedCardId = null;
+  premoveCardId = null;
+  isPlayingCard = false;
+  await roomRef.update(buildHandFinishFields(room, rawPoints));
 }
 
 // Sıra bana geldiyse ön hamle kartını oyna; kural dışıysa iptal et
@@ -783,7 +777,7 @@ function tryPlayPremove(room) {
   const error = validateCardPlay(room, mySeatIndex, card);
   if (error) {
     // Bağlantı bekleniyorsa ön hamleyi koru, sonra tekrar denenir
-    if (error.startsWith("Bağlantısı kopan")) {
+    if (error.startsWith("Bağlantısı kopan") || error.startsWith("El açma oylaması")) {
       premoveCardId = cardId;
       return;
     }
@@ -794,6 +788,213 @@ function tryPlayPremove(room) {
 
   playCard(cardId);
 }
+
+// =========================================================
+// KOZ ELLERİNDE ELİ AÇMA (kalan tüm elleri alacağını iddia etme)
+// =========================================================
+let lastClaimNoticeId = null; // Reddedilme bildirimini bir kez göstermek için
+
+function getTricksPlayed(room) {
+  return (room.tricksWon || [0, 0, 0, 0]).reduce((a, b) => a + (b || 0), 0);
+}
+
+// El açılabilir mi: koz eli, kart atma aşaması, masa boş (el arası), bekleyen oylama yok
+function canClaim(room) {
+  return room.status === "playing" &&
+    room.currentGame?.isTrump &&
+    (room.trick || []).length === 0 &&
+    room.turnIndex != null &&
+    room.claim?.status !== "pending" &&
+    getTricksPlayed(room) < 13 &&
+    ((room.hands && room.hands[mySeatIndex]) || []).length > 0;
+}
+
+function updateClaimUI(room) {
+  const btn = document.getElementById("btn-open-claim");
+  btn.classList.toggle("hidden", !canClaim(room));
+
+  const confirmModal = document.getElementById("claim-confirm-modal");
+  if (!confirmModal.classList.contains("hidden") && !canClaim(room)) {
+    confirmModal.classList.add("hidden");
+  }
+
+  const panel = document.getElementById("claim-panel");
+  const claim = room.claim;
+  const players = room.players || {};
+
+  // Reddedilme bildirimi (herkese bir kez)
+  if (claim?.status === "rejected" && claim.id !== lastClaimNoticeId) {
+    lastClaimNoticeId = claim.id;
+    const rejecters = Object.entries(claim.votes || {})
+      .filter(([, v]) => v === false).map(([s]) => players[s]?.name || "?");
+    const isMine = claim.seat === mySeatIndex;
+    const who = players[claim.seat]?.name || "?";
+    if (claim.cancelled) {
+      showToast(isMine ? "El açmaktan vazgeçtin, elin açık olarak oynanmaya devam ediyor."
+                       : `${who} el açmaktan vazgeçti, eli açık olarak oynanmaya devam ediyor.`);
+    } else {
+      showToast(isMine
+        ? `El açma iddian reddedildi (Red: ${rejecters.join(", ")}). Elin açık olarak oynanmaya devam ediyor.`
+        : `${who} adlı oyuncunun el açma iddiası reddedildi (Red: ${rejecters.join(", ")}). Eli açık olarak oynanmaya devam ediyor.`);
+    }
+  }
+
+  if (room.status !== "playing" || claim?.status !== "pending") {
+    panel.classList.add("hidden");
+    return;
+  }
+
+  const remaining = 13 - getTricksPlayed(room);
+  const claimerName = players[claim.seat]?.name || "?";
+  const others = [0, 1, 2, 3].filter(s => s !== claim.seat);
+  const votes = claim.votes || {};
+  const voteStatus = others.map(s => {
+    const v = votes[s];
+    const label = v === true ? "✔ Kabul" : v === false ? "✖ Red" : "… Bekleniyor";
+    return `<span class="claim-vote ${v === true ? "yes" : v === false ? "no" : ""}">${players[s]?.name || "?"}: ${label}</span>`;
+  }).join("");
+
+  const claimerCards = sortHand(room.hands?.[claim.seat] || []);
+  const isClaimer = claim.seat === mySeatIndex;
+  const myVote = votes[mySeatIndex];
+
+  let actions = "";
+  if (isClaimer) {
+    actions = `<button class="btn small" data-claim-action="cancel">Vazgeç</button>`;
+  } else if (myVote === undefined) {
+    actions = `
+      <button class="btn small claim-accept" data-claim-action="accept">Kabul</button>
+      <button class="btn small danger" data-claim-action="reject">Red</button>`;
+  }
+
+  panel.innerHTML = `
+    <div class="claim-title">${isClaimer ? "Elini açtın" : `${claimerName} elini açtı`}</div>
+    <div class="claim-desc">
+      ${isClaimer
+        ? `Kalan <strong>${remaining}</strong> elin hepsini alacağını iddia ettin. Diğer oyuncuların oyu bekleniyor.`
+        : `<strong>${claimerName}</strong> kalan <strong>${remaining}</strong> elin hepsini alacağını iddia ediyor. Kartları aşağıda.`}
+      Herkes kabul ederse el biter ve kalan elin puanı (<strong>${remaining} × 50 = ${remaining * 50}</strong>)
+      ${isClaimer ? "sana" : "el açan oyuncuya"} yazılır${room.currentGame.selectorIndex === claim.seat ? ", seçen oyuncu olduğu için 2x" : ""}.
+      Biri reddederse el, açık kartlarla oynanmaya devam eder.
+    </div>
+    <div class="claim-cards">${claimerCards.map(c => renderCardHTML(c, false)).join("")}</div>
+    <div class="claim-votes">${voteStatus}</div>
+    ${actions ? `<div class="claim-actions">${actions}</div>` : ""}
+  `;
+  panel.querySelectorAll("[data-claim-action]").forEach(b => {
+    b.addEventListener("click", () => {
+      const action = b.dataset.claimAction;
+      if (action === "cancel") cancelClaim();
+      else voteClaim(action === "accept");
+    });
+  });
+  panel.classList.remove("hidden");
+}
+
+async function startClaim() {
+  document.getElementById("claim-confirm-modal").classList.add("hidden");
+  const expectedHandNo = currentRoomData?.handNumber;
+  try {
+    const result = await roomRef.transaction(room => {
+      if (!room) return room;
+      if (room.handNumber !== expectedHandNo || room.status !== "playing" || !room.currentGame?.isTrump ||
+          (room.trick || []).length > 0 || room.turnIndex == null || room.claim?.status === "pending") {
+        return; // iptal
+      }
+      room.claim = {
+        id: `${room.handNumber}-${Date.now()}`,
+        seat: mySeatIndex,
+        status: "pending",
+        tricksPlayed: getTricksPlayed(room),
+        votes: {}
+      };
+      room.openHands = { ...(room.openHands || {}), [mySeatIndex]: true };
+      return room;
+    });
+    if (!result.committed) showToast("Şu an el açılamıyor, el arasında tekrar dene.");
+  } catch (err) {
+    console.error(err);
+    showToast("El açılamadı, bağlantını kontrol et.");
+  }
+}
+
+async function voteClaim(accept) {
+  const claimId = currentRoomData?.claim?.id;
+  try {
+    await roomRef.transaction(room => {
+      if (!room) return room;
+      const claim = room.claim;
+      if (!claim || claim.id !== claimId || claim.status !== "pending" || room.status !== "playing") return;
+      if (claim.seat === mySeatIndex) return;
+
+      claim.votes = { ...(claim.votes || {}), [mySeatIndex]: accept };
+
+      if (!accept) {
+        claim.status = "rejected";
+        return room;
+      }
+
+      const others = [0, 1, 2, 3].filter(s => s !== claim.seat);
+      if (!others.every(s => claim.votes[s] === true)) return room;
+
+      // Herkes kabul etti: kalan tüm eller el açana yazılır ve el biter
+      const remaining = 13 - getTricksPlayed(room);
+      const game = room.currentGame;
+      const handPoints = [...(room.handPoints || [0, 0, 0, 0])];
+      handPoints[claim.seat] += remaining * 50;
+
+      const tricksWon = [...(room.tricksWon || [0, 0, 0, 0])];
+      tricksWon[claim.seat] += remaining;
+
+      const remainingToPositive = [...(room.remainingToPositive || [0, 0, 0, 0])];
+      const perTrick = claim.seat === game.selectorIndex ? 2 : 1;
+      remainingToPositive[claim.seat] = Math.max(0, (remainingToPositive[claim.seat] || 0) - perTrick * remaining);
+
+      Object.assign(room, {
+        handPoints,
+        tricksWon,
+        remainingToPositive,
+        turnIndex: null
+      }, buildHandFinishFields(room, handPoints, { claimedBy: claim.seat }));
+      return room;
+    });
+  } catch (err) {
+    console.error(err);
+    showToast("Oy gönderilemedi, bağlantını kontrol et.");
+  }
+}
+
+async function cancelClaim() {
+  const claimId = currentRoomData?.claim?.id;
+  try {
+    await roomRef.transaction(room => {
+      if (!room) return room;
+      const claim = room.claim;
+      if (!claim || claim.id !== claimId || claim.status !== "pending" || claim.seat !== mySeatIndex) return;
+      claim.status = "rejected";
+      claim.cancelled = true;
+      return room;
+    });
+  } catch (err) {
+    console.error(err);
+    showToast("İşlem yapılamadı, bağlantını kontrol et.");
+  }
+}
+
+document.getElementById("btn-open-claim").addEventListener("click", () => {
+  const room = currentRoomData;
+  if (!room || !canClaim(room)) return;
+  const remaining = 13 - getTricksPlayed(room);
+  document.getElementById("claim-confirm-desc").innerHTML =
+    `Kalan <strong>${remaining}</strong> elin hepsini senin alacağını iddia ediyorsun. ` +
+    `Elin diğer oyunculara açılacak. Herkes kabul ederse el biter ve ${remaining * 50} puan sana yazılır. ` +
+    `Biri reddederse elin açık olarak oynamaya devam edersin.`;
+  document.getElementById("claim-confirm-modal").classList.remove("hidden");
+});
+document.getElementById("btn-cancel-claim").addEventListener("click", () => {
+  document.getElementById("claim-confirm-modal").classList.add("hidden");
+});
+document.getElementById("btn-confirm-claim").addEventListener("click", startClaim);
 
 // =========================================================
 // ELİ MANUEL BİTİRME (hata olduğunda oyunu kurtarmak için)
@@ -877,6 +1078,7 @@ async function confirmManualFinish() {
       room.trick = null;
       room.lastTrick = null;
       room.turnIndex = null;
+      room.claim = null;
 
       if (nextHandNo > 20) {
         room.status = "finished";
@@ -916,6 +1118,15 @@ function renderSeatExtras(room, seatIdx) {
   if (!game) return "";
 
   let html = "";
+
+  // El açan oyuncunun kartları diğer oyunculara açık gösterilir
+  if (room.openHands?.[seatIdx] && seatIdx !== mySeatIndex && room.status === "playing") {
+    const openCards = sortHand(room.hands?.[seatIdx] || []);
+    if (openCards.length > 0) {
+      html += `<div class="open-hand-label">Açık El</div>
+        <div class="penalty-cards open-hand-cards">${openCards.map(renderMiniCardHTML).join("")}</div>`;
+    }
+  }
 
   if (game.isTrump || game.type === "no_tricks") {
     const count = room.tricksWon?.[seatIdx] ?? 0;
@@ -1395,6 +1606,7 @@ function renderGameUI(room) {
 
   updateBannerAndModals(room);
   updateManualFinishUI(room);
+  updateClaimUI(room);
   updateLastTrickWidget(room);
 }
 
@@ -1605,7 +1817,7 @@ function renderScoreboard(room) {
     return `
       <tr>
         <td>${row.handNo}</td>
-        <td>${row.gameLabel}${row.manual ? `<span class="manual-tag">(manuel)</span>` : ""}</td>
+        <td>${row.gameLabel}${row.manual ? `<span class="manual-tag">(manuel)</span>` : ""}${row.claimedBy != null ? `<span class="claim-tag">(${(room.players || {})[row.claimedBy]?.name || "?"} el açtı)</span>` : ""}</td>
         ${row.points.map((pts, idx) => {
           const is2xCell = row.is2x && row.selectorIndex === idx;
           return `<td>${pts}${is2xCell ? `<span class="x2-tag">2x</span>` : ""}</td>`;

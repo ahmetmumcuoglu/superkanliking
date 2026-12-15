@@ -64,6 +64,7 @@
         <span class="pill active-game-pill" id="hud-current-game">Oyun Seçiliyor...</span>
       </div>
       <div class="top-right">
+        <button id="btn-open-claim" class="btn small claim-btn hidden">Eli Aç</button>
         <button id="btn-open-manual-finish" class="btn small danger hidden">Eli Bitir</button>
         <button id="btn-open-scoreboard" class="btn small">Puan Tablosu</button>
       </div>
@@ -138,6 +139,21 @@
       </div>
     </div>
   </div>
+
+  <!-- ELİ AÇMA ONAYI (koz elleri) -->
+  <div id="claim-confirm-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Eli Aç</h3>
+        <button id="btn-cancel-claim" class="btn small">Vazgeç</button>
+      </div>
+      <p id="claim-confirm-desc" class="modal-desc"></p>
+      <button id="btn-confirm-claim" class="btn primary">Elimi Aç</button>
+    </div>
+  </div>
+
+  <!-- ELİ AÇMA OYLAMA PANELİ (masayı kapatmadan üstte gösterilir) -->
+  <div id="claim-panel" class="claim-panel hidden"></div>
 
   <!-- ELİ MANUEL BİTİR POP-UP (hata durumunda) -->
   <div id="manual-finish-modal" class="modal hidden">
