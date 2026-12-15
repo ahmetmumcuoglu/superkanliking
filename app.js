@@ -523,14 +523,8 @@ function handleCardClick(cardId) {
     return;
   }
 
-  if (selectedCardId === cardId) {
-    selectedCardId = null;
-    playCard(cardId);
-    return;
-  }
-
-  selectedCardId = cardId;
-  renderGameUI(room);
+  // Sıra bendeyse tek tıkla kartı at
+  playCard(cardId);
 }
 
 async function playCard(cardId) {
