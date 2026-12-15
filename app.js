@@ -1645,6 +1645,11 @@ function updateBannerAndModals(room) {
 
   if (room.status === "round_summary") {
     modal.classList.add("hidden");
+    // Koz ellerinin sonunda puan tablosu otomatik açılmaz (istenirse butondan açılabilir)
+    if (room.currentGame?.isTrump) {
+      banner.textContent = `${room.handNumber}. tur tamamlandı — Sıradaki el hazırlanıyor...`;
+      return;
+    }
     banner.textContent = `${room.handNumber}. tur tamamlandı — Puan tablosu gösteriliyor...`;
     renderScoreboard(room);
     scoreboardModal.classList.remove("hidden");
