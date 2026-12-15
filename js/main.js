@@ -1,0 +1,15 @@
+// =========================================================
+// GİRİŞ NOKTASI
+// index.html'den yüklenen tek modül: tüm modülleri başlatır.
+// =========================================================
+import { initLobby } from "./lobby.js";
+import { initClaim } from "./claim.js";
+import { initManualFinish } from "./manual-finish.js";
+import { initLastTrickWidget } from "./ui/last-trick.js";
+import { initScoreboard } from "./ui/scoreboard.js";
+
+initLobby();
+initClaim();
+initManualFinish();
+initLastTrickWidget();
+initScoreboard();

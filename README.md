@@ -1,0 +1,61 @@
+# King Online
+
+4 kişilik, oda kodlu online King kart oyunu. Şu an **Süper Kanlı Mod** (12 ceza + 8 koz, seçen oyuncuya 2x) oynanıyor.
+
+Saf HTML/CSS/JavaScript, build adımı yok. Oyuncular arası senkronizasyon Firebase Realtime Database ile yapılıyor.
+
+## Yerelde çalıştırma
+
+Kod ES modülleri kullandığı için `index.html` dosyaya çift tıklayarak (`file://`) açılmaz, küçük bir web sunucusu gerekir:
+
+```sh
+python3 -m http.server 8000
+# Tarayıcıda: http://localhost:8000
+```
+
+> Not: Yerel sürüm de canlı Firebase veritabanına bağlanır.
+
+## Testler
+
+Node.js 20+ gerekir, ek paket kurulmaz:
+
+```sh
+npm test
+```
+
+- `tests/rules.test.js`: kart atma kuralları, puanlar, erken bitiş, mod tanımlarının tutarlılığı
+- `tests/simulation.test.js`: her oyun türünde yüzlerce rastgele (kurallara uygun) el; toplam puan ve el sayısı kontrolü
+- `tests/game-flow.test.js`: kart atma ve el toplama akışı (sahte Firebase ile), hızlı oynama hatasının tekrarlanmadığı
+
+## Kod yapısı
+
+```
+index.html            Sayfa iskeleti (ekranlar, modallar)
+style.css             Tüm stiller
+js/
+  main.js             Giriş noktası: modülleri başlatır
+  rules.js            Saf kurallar: modlar (MODES), oyun türleri (GAME_TYPES),
+                      kart atma kontrolü, el sonucu, puanlar — DOM/Firebase'e bağlı değil
+  state.js            Bu tarayıcıya ait paylaşılan durum (koltuk, oda referansı...)
+  firebase.js         Firebase bağlantısı
+  lobby.js            Oda kurma / katılma / bağlanma
+  game.js             Oyun akışı: dağıtım, kart atma, el toplama, ön hamle
+  draft.js            Ceza ve koz sıralamasının seçimi
+  claim.js            Koz ellerinde eli açma ve oylama
+  manual-finish.js    Hatalı eli manuel bitirme
+  ui/
+    common.js         Bildirim, kart HTML'i, koltuk yerleşimi
+    table.js          Masa ve oyuncu kutularının çizimi
+    animations.js     Biten elin şeffaflaşması, ceza kartlarının uçması
+    last-trick.js     Sürüklenebilir "Son El" butonu
+    scoreboard.js     Puan tablosu
+tests/                Node testleri
+```
+
+## Yeni mod eklemek
+
+1. `js/rules.js` içinde `MODES`'a yeni bir tanım ekle (el sayıları, ceza kotaları, çarpan, puanlar).
+2. Yeni bir ceza oyunu gerekiyorsa `GAME_TYPES`'a kuralıyla birlikte ekle.
+3. `npm test` — mod tanımı tutarlılık testleri yeni modu otomatik kontrol eder.
+
+Lobide mod seçimi ve "her elin başında seçim" akışı henüz yok (şu an tüm cezalar ve kozlar oyun başında seçiliyor: `selection: "draft_upfront"`).

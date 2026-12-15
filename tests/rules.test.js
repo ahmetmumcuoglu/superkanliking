@@ -1,0 +1,244 @@
+// Kural fonksiyonlarının birim testleri (js/rules.js)
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import {
+  MODES, GAME_TYPES, TRUMP_GAMES, PLAYER_COUNT, getMode, getTotalHands, getFirstTrumpHand, isTrumpHand,
+  getTrickWinner, validateCardPlay, computeTrickResult, getTrickPenaltyCards, getRemainingPenaltyCards,
+  buildHandFinishFields, getInitialTricksToPositive, dealHands
+} from "../js/rules.js";
+import { c, makeRoom, penaltyGame, trumpGame } from "./helpers.js";
+
+const trickOf = (...cards) => cards.map((card, seat) => ({ seat, card }));
+
+describe("Mod tanımları", () => {
+  for (const mode of Object.values(MODES)) {
+    test(`${mode.id}: tanım kendi içinde tutarlı`, () => {
+      const quotaTotal = Object.values(mode.penaltyQuota).reduce((a, b) => a + b, 0);
+      assert.equal(quotaTotal, mode.penaltyHands, "ceza kotaları toplamı ceza eli sayısına eşit olmalı");
+      assert.equal(mode.trumpHands % PLAYER_COUNT, 0, "koz eli sayısı oyuncu sayısına bölünebilmeli");
+      for (const type of Object.keys(mode.penaltyQuota)) {
+        assert.ok(GAME_TYPES[type], `bilinmeyen oyun türü: ${type}`);
+        assert.equal(typeof mode.points[type], "number", `${type} için puan tanımlı olmalı`);
+      }
+      assert.equal(typeof mode.points.trump, "number");
+      assert.ok(mode.selectorMultiplier >= 1);
+    });
+  }
+
+  test("Süper Kanlı: 12 ceza + 8 koz = 20 el", () => {
+    const mode = MODES.super_bloody;
+    assert.equal(getTotalHands(mode), 20);
+    assert.equal(getFirstTrumpHand(mode), 13);
+    assert.equal(isTrumpHand(mode, 12), false);
+    assert.equal(isTrumpHand(mode, 13), true);
+  });
+
+  test("Bilinmeyen veya eksik mod varsayılan moda düşer", () => {
+    assert.equal(getMode({ mode: "yok_boyle_mod" }).id, "super_bloody");
+    assert.equal(getMode({}).id, "super_bloody");
+  });
+});
+
+describe("Eli kim alır", () => {
+  test("Koz yoksa yerdeki rengin en büyüğü alır", () => {
+    const w = getTrickWinner(trickOf(c("S", 10), c("S", 14), c("H", 14), c("S", 2)), penaltyGame("no_tricks"));
+    assert.equal(w.seat, 1);
+  });
+  test("Koz oyununda koz, yerdeki rengi yener", () => {
+    const w = getTrickWinner(trickOf(c("S", 14), c("H", 2), c("S", 13), c("D", 9)), trumpGame("H"));
+    assert.equal(w.seat, 1);
+  });
+  test("Birden fazla kozda en büyük koz alır", () => {
+    const w = getTrickWinner(trickOf(c("S", 14), c("H", 2), c("H", 12), c("S", 3)), trumpGame("H"));
+    assert.equal(w.seat, 2);
+  });
+});
+
+describe("Kart atma kuralları", () => {
+  test("Yerdeki renk elde varsa o renk atılmalı", () => {
+    const room = makeRoom({ turnIndex: 1, trick: [{ seat: 0, card: c("S", 5) }], hands: { 1: [c("S", 9), c("D", 2)] } });
+    assert.match(validateCardPlay(room, 1, c("D", 2)), /Maça kartını atmalısın/);
+    assert.equal(validateCardPlay(room, 1, c("S", 9)), null);
+  });
+
+  for (const type of ["no_hearts", "rifki"]) {
+    test(`${type}: kupa kırılmadan, elde başka renk varken kupayla başlanmaz`, () => {
+      const room = makeRoom({ currentGame: penaltyGame(type), hands: { 0: [c("H", 5), c("S", 3)] } });
+      assert.match(validateCardPlay(room, 0, c("H", 5)), /Kupa ile başlayamazsın/);
+      assert.equal(validateCardPlay({ ...room, heartBroken: true }, 0, c("H", 5)), null);
+      assert.equal(validateCardPlay({ ...room, hands: { 0: [c("H", 5)] } }, 0, c("H", 5)), null, "elde sadece kupa varsa başlanabilir");
+    });
+  }
+
+  test("Kız Almaz'da kupayla başlama kısıtı yok", () => {
+    const room = makeRoom({ currentGame: penaltyGame("no_queens"), hands: { 0: [c("H", 5), c("S", 3)] } });
+    assert.equal(validateCardPlay(room, 0, c("H", 5)), null);
+  });
+
+  const discardCases = [
+    ["no_hearts", c("H", 4), c("C", 9), /Kupa kartıyla çakmalısın/],
+    ["rifki", c("H", 4), c("C", 9), /Kupa kartıyla çakmalısın/],
+    ["no_queens", c("C", 12), c("C", 9), /Kız \(Q\) kartını atmalısın/],
+    ["no_men", c("C", 11), c("C", 9), /Erkek \(J\/K\) kartını atmalısın/]
+  ];
+  for (const [type, forced, other, msg] of discardCases) {
+    test(`${type}: renk yoksa ceza kartı atılmak zorunda`, () => {
+      const room = makeRoom({ currentGame: penaltyGame(type), turnIndex: 1,
+        trick: [{ seat: 0, card: c("D", 5) }], hands: { 1: [forced, other] } });
+      assert.match(validateCardPlay(room, 1, other), msg);
+      assert.equal(validateCardPlay(room, 1, forced), null);
+    });
+  }
+
+  for (const type of ["last_two", "no_tricks"]) {
+    test(`${type}: renk yoksa istenen kart atılabilir`, () => {
+      const room = makeRoom({ currentGame: penaltyGame(type), turnIndex: 1,
+        trick: [{ seat: 0, card: c("D", 5) }], hands: { 1: [c("H", 13), c("C", 2)] } });
+      assert.equal(validateCardPlay(room, 1, c("C", 2)), null);
+    });
+  }
+
+  test("Koz oyununda renk yoksa kozla çakmak zorunlu", () => {
+    const room = makeRoom({ currentGame: trumpGame("S"), turnIndex: 1,
+      trick: [{ seat: 0, card: c("D", 5) }], hands: { 1: [c("S", 2), c("C", 9)] } });
+    assert.match(validateCardPlay(room, 1, c("C", 9)), /\(koz\) ile çakmalısın/);
+    assert.equal(validateCardPlay(room, 1, c("S", 2)), null);
+  });
+
+  test("Yere koz açılınca elde büyük koz varsa yükseltmek zorunlu", () => {
+    const room = makeRoom({ currentGame: trumpGame("S"), turnIndex: 1,
+      trick: [{ seat: 0, card: c("S", 10) }], hands: { 1: [c("S", 4), c("S", 13)] } });
+    assert.match(validateCardPlay(room, 1, c("S", 4)), /yükseltmek zorundasın/);
+    assert.equal(validateCardPlay(room, 1, c("S", 13)), null);
+  });
+
+  test("Yere koz dışı renk açıldıysa yükseltme zorunluluğu yok", () => {
+    const room = makeRoom({ currentGame: trumpGame("S"), turnIndex: 1,
+      trick: [{ seat: 0, card: c("D", 10) }], hands: { 1: [c("D", 4), c("D", 13)] } });
+    assert.equal(validateCardPlay(room, 1, c("D", 4)), null);
+  });
+
+  test("Masada 4 kart varken (el toplanırken) kart atılamaz — hızlı oynama hatası", () => {
+    const room = makeRoom({ turnIndex: 3, trick: trickOf(c("S", 2), c("S", 3), c("S", 4), c("S", 5)), hands: { 3: [c("S", 9)] } });
+    assert.match(validateCardPlay(room, 3, c("S", 9)), /El toplanıyor/);
+  });
+
+  test("Sıra başkasındaysa, oyuncu kopuksa veya el açma oylaması sürüyorsa kart atılamaz", () => {
+    const room = makeRoom({ hands: { 0: [c("S", 9)], 1: [c("S", 2)] } });
+    assert.match(validateCardPlay(room, 1, c("S", 2)), /Sıra sende değil/);
+    assert.match(validateCardPlay({ ...room, players: { ...room.players, 2: { name: "C", online: false } } }, 0, c("S", 9)), /Bağlantısı kopan/);
+    assert.match(validateCardPlay({ ...room, claim: { status: "pending" } }, 0, c("S", 9)), /oylaması sürüyor/);
+  });
+});
+
+describe("El sonucu ve puanlar", () => {
+  test("Kupa Almaz: kupa başına -30, ceza kartları alana yazılır", () => {
+    const room = makeRoom({ currentGame: penaltyGame("no_hearts") });
+    const r = computeTrickResult(room, trickOf(c("D", 10), c("H", 2), c("D", 14), c("H", 9)));
+    assert.equal(r.winner.seat, 2);
+    assert.deepEqual(r.handPoints, [0, 0, -60, 0]);
+    assert.deepEqual(r.handPenaltyCards[2].map(x => x.id), ["H_2", "H_9"]);
+    assert.equal(r.heartBroken, true);
+    assert.equal(r.endsHand, false);
+  });
+
+  test("Erkek Almaz -60 ve Kız Almaz -100 (kart başına)", () => {
+    const men = computeTrickResult(makeRoom({ currentGame: penaltyGame("no_men") }), trickOf(c("C", 14), c("C", 11), c("D", 13), c("C", 2)));
+    assert.deepEqual(men.handPoints, [-120, 0, 0, 0]);
+    const queens = computeTrickResult(makeRoom({ currentGame: penaltyGame("no_queens") }), trickOf(c("C", 3), c("C", 12), c("D", 12), c("C", 2)));
+    assert.deepEqual(queens.handPoints, [0, -200, 0, 0]);
+  });
+
+  test("Rıfkı: K♥ alan -320 yer ve oyun hemen biter", () => {
+    const r = computeTrickResult(makeRoom({ currentGame: penaltyGame("rifki"), trickNumber: 4 }), trickOf(c("H", 2), c("H", 13), c("H", 14), c("S", 5)));
+    assert.deepEqual(r.handPoints, [0, 0, -320, 0]);
+    assert.equal(r.endsHand, true);
+  });
+
+  test("Son İki: yalnız 12. ve 13. el -180", () => {
+    const trick = trickOf(c("S", 2), c("S", 3), c("S", 4), c("S", 5));
+    const game = penaltyGame("last_two");
+    assert.equal(computeTrickResult(makeRoom({ currentGame: game, trickNumber: 11 }), trick).trickPoints, 0);
+    assert.equal(computeTrickResult(makeRoom({ currentGame: game, trickNumber: 12 }), trick).trickPoints, -180);
+    const last = computeTrickResult(makeRoom({ currentGame: game, trickNumber: 13 }), trick);
+    assert.equal(last.trickPoints, -180);
+    assert.equal(last.endsHand, true);
+  });
+
+  test("El Almaz: her el -50", () => {
+    const r = computeTrickResult(makeRoom({ currentGame: penaltyGame("no_tricks") }), trickOf(c("S", 2), c("S", 3), c("S", 4), c("S", 5)));
+    assert.deepEqual(r.handPoints, [0, 0, 0, -50]);
+  });
+
+  test("Kız Almaz: dört kız da alınınca oyun erken biter", () => {
+    const room = makeRoom({ currentGame: penaltyGame("no_queens"),
+      handPenaltyCards: { 0: [c("S", 12)], 1: [c("H", 12)], 2: [], 3: [c("D", 12)] } });
+    const r = computeTrickResult(room, trickOf(c("C", 3), c("C", 12), c("C", 4), c("C", 2)));
+    assert.equal(r.endsHand, true);
+  });
+
+  test("Koz: el başına +50; '+ için koz' seçende 2'şer, diğerlerinde 1'er düşer", () => {
+    const room = makeRoom({ currentGame: trumpGame("S", 1), remainingToPositive: [0, 3, 1, 0] });
+    const bySelector = computeTrickResult(room, trickOf(c("D", 2), c("S", 3), c("D", 4), c("D", 5)));
+    assert.deepEqual(bySelector.handPoints, [0, 50, 0, 0]);
+    assert.deepEqual(bySelector.remainingToPositive, [0, 1, 1, 0]);
+    const byOther = computeTrickResult(room, trickOf(c("D", 2), c("D", 3), c("S", 4), c("D", 5)));
+    assert.deepEqual(byOther.remainingToPositive, [0, 3, 0, 0]);
+  });
+});
+
+describe("Ceza kartı listeleri", () => {
+  test("Kalan ceza kartları: 13 kupa / 8 erkek / 4 kız, alınanlar düşülür", () => {
+    assert.equal(getRemainingPenaltyCards(makeRoom({ currentGame: penaltyGame("no_hearts") })).length, 13);
+    assert.equal(getRemainingPenaltyCards(makeRoom({ currentGame: penaltyGame("no_men") })).length, 8);
+    const queens = makeRoom({ currentGame: penaltyGame("no_queens"), handPenaltyCards: { 0: [c("S", 12)], 1: [], 2: [], 3: [] } });
+    assert.deepEqual(getRemainingPenaltyCards(queens).map(x => x.id), ["H_12", "D_12", "C_12"]);
+    assert.deepEqual(getRemainingPenaltyCards(makeRoom({ currentGame: trumpGame("S") })), []);
+  });
+
+  test("Alana uçan kartlar: ceza kartları, El Almaz'da tüm el, kozda hiçbiri", () => {
+    const mode = MODES.super_bloody;
+    const trick = trickOf(c("H", 2), c("S", 12), c("H", 13), c("C", 11));
+    const ids = (type, trickNo = 1) => getTrickPenaltyCards(trick, penaltyGame(type), trickNo, mode).map(x => x.id);
+    assert.deepEqual(ids("no_hearts"), ["H_2", "H_13"]);
+    assert.deepEqual(ids("no_queens"), ["S_12"]);
+    assert.deepEqual(ids("no_men"), ["H_13", "C_11"]);
+    assert.deepEqual(ids("rifki"), ["H_13"]);
+    assert.equal(ids("no_tricks").length, 4);
+    assert.equal(ids("last_two", 5).length, 0);
+    assert.equal(ids("last_two", 12).length, 4);
+    assert.deepEqual(getTrickPenaltyCards(trick, trumpGame("S"), 1, mode), []);
+  });
+});
+
+describe("Dağıtım ve el sonu", () => {
+  test("Dağıtım: 4 oyuncuya 13'er, toplam 52 farklı kart", () => {
+    const hands = dealHands();
+    const all = Object.values(hands).flat();
+    assert.deepEqual(Object.values(hands).map(h => h.length), [13, 13, 13, 13]);
+    assert.equal(new Set(all.map(x => x.id)).size, 52);
+  });
+
+  test("El sonu: seçenin puanı 2x yazılır ve sonraki ele geçilir", () => {
+    const room = makeRoom({ handNumber: 5, currentGame: penaltyGame("no_hearts", 2) });
+    const f = buildHandFinishFields(room, [-30, -60, -90, -210], { claimedBy: 1 });
+    assert.deepEqual(f.scoreboard.at(-1).points, [-30, -60, -180, -210]);
+    assert.equal(f.scoreboard.at(-1).claimedBy, 1);
+    assert.equal(f.status, "round_summary");
+    assert.equal(f.nextHandNo, 6);
+  });
+
+  test("Son el bitince oyun biter", () => {
+    const f = buildHandFinishFields(makeRoom({ handNumber: 20, currentGame: trumpGame("S") }), [0, 0, 0, 650]);
+    assert.equal(f.status, "finished");
+  });
+
+  test("'+ için koz' başlangıç değeri toplam puana göre", () => {
+    const room = makeRoom({ scoreboard: [{ points: [-120, 0, 30, -50] }] });
+    assert.deepEqual([0, 1, 2, 3].map(s => getInitialTricksToPositive(room, s)), [3, 1, 0, 2]);
+  });
+});
+
+test("Her koz türü TRUMP_GAMES'te tanımlı", () => {
+  assert.deepEqual(Object.values(TRUMP_GAMES).map(t => t.suit).sort(), ["C", "D", "H", "S"]);
+});

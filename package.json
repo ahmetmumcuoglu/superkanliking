@@ -1,0 +1,9 @@
+{
+  "name": "king-online",
+  "private": true,
+  "description": "King Online — 4 kişilik online King kart oyunu",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}

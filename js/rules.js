@@ -1,0 +1,431 @@
+// =========================================================
+// KING — OYUN KURALLARI & MOD TANIMLARI
+// Bu dosya DOM'a ve Firebase'e bağlı değildir: saf kural fonksiyonları
+// içerir ve Node ile test edilebilir. Yeni bir mod eklemek için MODES'a
+// yeni bir tanım, yeni bir oyun türü için GAME_TYPES'a yeni bir kayıt ekle.
+// =========================================================
+
+// ---------------------------------------------------------
+// KART SABİTLERİ
+// ---------------------------------------------------------
+export const SUITS = ["S", "H", "D", "C"]; // Maça, Kupa, Karo, Sinek
+export const SUIT_SYMBOLS = { S: "♠", H: "♥", D: "♦", C: "☘" };
+export const SUIT_NAMES = { S: "Maça", H: "Kupa", D: "Karo", C: "Sinek" };
+export const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; // 11:J, 12:Q, 13:K, 14:A
+export const RANK_LABELS = { 11: "J", 12: "Q", 13: "K", 14: "A" };
+export const PLAYER_COUNT = 4;
+export const TRICKS_PER_HAND = 13; // Her oyuncuya 13 kart, bir oyun 13 el (trick) sürer
+
+export const isHeart = c => c.suit === "H";
+export const isMan = c => c.rank === 11 || c.rank === 13;   // J, K
+export const isQueen = c => c.rank === 12;
+export const isRifki = c => c.suit === "H" && c.rank === 13; // K♥
+
+// Sıralı (karıştırılmamış) tam deste
+export function fullDeck() {
+  const deck = [];
+  for (const suit of SUITS) {
+    for (const rank of RANKS) deck.push({ suit, rank, id: `${suit}_${rank}` });
+  }
+  return deck;
+}
+
+// ---------------------------------------------------------
+// OYUN TÜRLERİ
+// Her ceza oyununun kuralları tek yerde. Puan değerleri moda göre
+// değişebileceği için burada değil, MODES[...].points içinde durur.
+//
+//   penaltyCard(card)    Alanın hanesine yazılan ceza kartı mı (yoksa null)
+//   trackPenaltyCards    Ceza kartları oyuncu kutusunda/kalan listesinde gösterilir;
+//                        hepsi alınınca oyun erken biter
+//   remainingTitle       "Kalan ..." listesinin başlığı
+//   endsWhenTaken        Ceza kartı alınınca oyun hemen biter (Rıfkı)
+//   heartsLeadRestricted Kupa kırılmadan, elde başka renk varken kupayla başlanmaz
+//   mustDiscard          Yerdeki renk elde yoksa atılması zorunlu kart
+//   showTricksWon        Oyuncu kutusunda "Alınan El" sayısı gösterilir
+//   trickPoints(trick, ctx)  Bir eli alanın aldığı puan; ctx = { points, trickNumber }
+// ---------------------------------------------------------
+export const GAME_TYPES = {
+  no_hearts: {
+    label: "Kupa Almaz",
+    penaltyCard: isHeart,
+    trackPenaltyCards: true,
+    remainingTitle: "Kalan Kupalar",
+    heartsLeadRestricted: true,
+    mustDiscard: {
+      test: isHeart,
+      message: leadSuit => `Elinde ${SUIT_NAMES[leadSuit]} kalmadığı için elindeki Kupa kartıyla çakmalısın!`
+    },
+    trickPoints: (trick, ctx) => trick.filter(t => isHeart(t.card)).length * ctx.points
+  },
+  no_men: {
+    label: "Erkek Almaz",
+    penaltyCard: isMan,
+    trackPenaltyCards: true,
+    remainingTitle: "Kalan Erkekler",
+    mustDiscard: {
+      test: isMan,
+      message: leadSuit => `Elinde ${SUIT_NAMES[leadSuit]} kalmadığı için çakarken elindeki Erkek (J/K) kartını atmalısın!`
+    },
+    trickPoints: (trick, ctx) => trick.filter(t => isMan(t.card)).length * ctx.points
+  },
+  no_queens: {
+    label: "Kız Almaz",
+    penaltyCard: isQueen,
+    trackPenaltyCards: true,
+    remainingTitle: "Kalan Kızlar",
+    mustDiscard: {
+      test: isQueen,
+      message: leadSuit => `Elinde ${SUIT_NAMES[leadSuit]} kalmadığı için çakarken elindeki Kız (Q) kartını atmalısın!`
+    },
+    trickPoints: (trick, ctx) => trick.filter(t => isQueen(t.card)).length * ctx.points
+  },
+  rifki: {
+    label: "Rıfkı (K♥)",
+    penaltyCard: isRifki,
+    endsWhenTaken: true,
+    heartsLeadRestricted: true,
+    mustDiscard: {
+      test: isHeart,
+      message: leadSuit => `Elinde ${SUIT_NAMES[leadSuit]} kalmadığı için elindeki Kupa kartıyla çakmalısın!`
+    },
+    trickPoints: (trick, ctx) => (trick.some(t => isRifki(t.card)) ? ctx.points : 0)
+  },
+  last_two: {
+    label: "Son İki",
+    trickPoints: (trick, ctx) => (ctx.trickNumber > TRICKS_PER_HAND - 2 ? ctx.points : 0)
+  },
+  no_tricks: {
+    label: "El Almaz",
+    showTricksWon: true,
+    trickPoints: (trick, ctx) => ctx.points
+  }
+};
+
+// Koz oyunları (renk dışında kuralları ortak)
+export const TRUMP_GAMES = {
+  trump_S: { id: "trump_S", label: "Koz Maça ♠", suit: "S" },
+  trump_H: { id: "trump_H", label: "Koz Kupa ♥", suit: "H" },
+  trump_D: { id: "trump_D", label: "Koz Karo ♦", suit: "D" },
+  trump_C: { id: "trump_C", label: "Koz Sinek ☘", suit: "C" }
+};
+
+export const TRUMP_RULES = {
+  showTricksWon: true,
+  mustOvertakeOnTrumpLead: true, // Yere koz açılınca elde daha büyük koz varsa yükseltmek zorunlu
+  mustRuffWhenVoid: true,        // Yerdeki renk yoksa elde koz varsa kozla çakmak zorunlu
+  trickPoints: (trick, ctx) => ctx.points
+};
+
+// Oynanan oyunun (room.currentGame) kurallarını döndürür
+export function getGameRules(game) {
+  if (!game) return null;
+  return game.isTrump ? TRUMP_RULES : GAME_TYPES[game.type] || null;
+}
+
+// Oyunun puan anahtarı: ceza oyunlarında türü, koz oyunlarında "trump"
+export function getPointsKey(game) {
+  return game.isTrump ? "trump" : game.type;
+}
+
+// ---------------------------------------------------------
+// MODLAR
+//   selection          Oyun seçim akışı. "draft_upfront": önce tüm cezalar,
+//                      sonra tüm kozlar oyun başında sırayla seçilir
+//   penaltyHands       Ceza oyunu sayısı (ilk N el)
+//   trumpHands         Koz oyunu sayısı (sonraki M el)
+//   penaltyQuota       Her ceza oyununun en fazla kaç kez seçilebileceği
+//                      (sıra, seçim penceresindeki sırayı belirler)
+//   selectorMultiplier Oyunu seçen oyuncunun o oyundaki puan çarpanı
+//   showPositiveTarget Koz ellerinde "+ için kalan koz" göstergesi
+//   points             Ceza oyunlarında kart/el başına puan, kozda el başına puan
+// ---------------------------------------------------------
+export const MODES = {
+  super_bloody: {
+    id: "super_bloody",
+    label: "Süper Kanlı Mod",
+    summary: "12 Ceza + 8 Koz, 2x Seçim",
+    selection: "draft_upfront",
+    penaltyHands: 12,
+    trumpHands: 8,
+    penaltyQuota: { no_hearts: 2, no_men: 2, no_queens: 2, rifki: 2, last_two: 2, no_tricks: 2 },
+    selectorMultiplier: 2,
+    showPositiveTarget: true,
+    points: {
+      no_hearts: -30,  // kupa başına
+      no_men: -60,     // erkek başına
+      no_queens: -100, // kız başına
+      rifki: -320,
+      last_two: -180,  // son iki elin her biri
+      no_tricks: -50,  // el başına
+      trump: 50        // koz oyununda el başına
+    }
+  }
+};
+
+export const DEFAULT_MODE_ID = "super_bloody";
+
+export function getMode(room) {
+  return MODES[room && room.mode] || MODES[DEFAULT_MODE_ID];
+}
+
+export function getTotalHands(mode) {
+  return mode.penaltyHands + mode.trumpHands;
+}
+
+export function getFirstTrumpHand(mode) {
+  return mode.penaltyHands + 1;
+}
+
+export function isTrumpHand(mode, handNumber) {
+  return handNumber > mode.penaltyHands;
+}
+
+// ---------------------------------------------------------
+// KURAL FONKSİYONLARI
+// ---------------------------------------------------------
+
+// Bir elde (trick) kartı alan oyuncunun kaydını döndürür: { seat, card }
+export function getTrickWinner(trick, game) {
+  const leadSuit = trick[0].card.suit;
+  let winner = trick[0];
+  for (let i = 1; i < trick.length; i++) {
+    const current = trick[i];
+    if (game && game.isTrump) {
+      if (current.card.suit === game.trumpSuit && winner.card.suit !== game.trumpSuit) {
+        winner = current;
+      } else if (current.card.suit === winner.card.suit && current.card.rank > winner.card.rank) {
+        winner = current;
+      }
+    } else {
+      if (current.card.suit === leadSuit && current.card.rank > winner.card.rank) {
+        winner = current;
+      }
+    }
+  }
+  return winner;
+}
+
+// Kart atılabilir mi? Atılamıyorsa oyuncuya gösterilecek mesajı, atılabiliyorsa null döndürür
+export function validateCardPlay(room, seatIndex, card) {
+  const players = room.players || {};
+  for (let i = 0; i < PLAYER_COUNT; i++) {
+    if (!players[i] || !players[i].online) {
+      return "Bağlantısı kopan oyuncunun odaya dönmesi bekleniyor.";
+    }
+  }
+
+  if (room.status !== "playing") return "Şu an kart atma aşamasında değiliz.";
+  if (room.claim && room.claim.status === "pending") return "El açma oylaması sürüyor, sonucu bekleniyor.";
+  const trick = room.trick || [];
+  if (trick.length >= PLAYER_COUNT) return "El toplanıyor, bekle...";
+  if (room.turnIndex !== seatIndex) return "Sıra sende değil!";
+
+  const myCards = (room.hands && room.hands[seatIndex]) || [];
+  const game = room.currentGame;
+  const rules = getGameRules(game) || {};
+
+  // Eli başlatan kart
+  if (trick.length === 0) {
+    if (rules.heartsLeadRestricted && isHeart(card) && !room.heartBroken) {
+      if (myCards.some(c => !isHeart(c))) {
+        return "Kupa yere düşmeden veya çakılmadan, elinde başka renk varken Kupa ile başlayamazsın!";
+      }
+    }
+    return null;
+  }
+
+  const leadSuit = trick[0].card.suit;
+
+  // Yerdeki renk elde varsa
+  if (myCards.some(c => c.suit === leadSuit)) {
+    if (card.suit !== leadSuit) {
+      return `Yere ${SUIT_NAMES[leadSuit]} oynandı, elindeki ${SUIT_NAMES[leadSuit]} kartını atmalısın!`;
+    }
+
+    if (rules.mustOvertakeOnTrumpLead && leadSuit === game.trumpSuit) {
+      const highestTrumpOnTable = Math.max(
+        ...trick.filter(t => t.card.suit === game.trumpSuit).map(t => t.card.rank)
+      );
+      const hasHigherTrump = myCards.some(c => c.suit === game.trumpSuit && c.rank > highestTrumpOnTable);
+      if (hasHigherTrump && card.rank <= highestTrumpOnTable) {
+        return "Koz oyununda yere ilk koz atıldığında elindeki daha büyük kozla yükseltmek zorundasın!";
+      }
+    }
+    return null;
+  }
+
+  // Yerdeki renk elde yoksa
+  if (rules.mustRuffWhenVoid) {
+    const hasTrump = myCards.some(c => c.suit === game.trumpSuit);
+    if (hasTrump && card.suit !== game.trumpSuit) {
+      return `Elinde ${SUIT_NAMES[leadSuit]} kalmadığı için ${SUIT_NAMES[game.trumpSuit]} (koz) ile çakmalısın!`;
+    }
+    return null;
+  }
+
+  if (rules.mustDiscard) {
+    const { test, message } = rules.mustDiscard;
+    if (myCards.some(test) && !test(card)) return message(leadSuit);
+  }
+  return null;
+}
+
+// 4 kart tamamlanan elin sonucunu hesaplar (oda verisini değiştirmez).
+// room.heartBroken, son atılan kart dahil güncel olmalıdır.
+export function computeTrickResult(room, trick) {
+  const mode = getMode(room);
+  const game = room.currentGame;
+  const rules = getGameRules(game) || {};
+  const winner = getTrickWinner(trick, game);
+
+  const trickPoints = rules.trickPoints
+    ? rules.trickPoints(trick, { points: mode.points[getPointsKey(game)] || 0, trickNumber: room.trickNumber })
+    : 0;
+
+  const handPoints = [...(room.handPoints || [0, 0, 0, 0])];
+  handPoints[winner.seat] += trickPoints;
+
+  const handPenaltyCards = {};
+  for (let i = 0; i < PLAYER_COUNT; i++) {
+    handPenaltyCards[i] = [...((room.handPenaltyCards && room.handPenaltyCards[i]) || [])];
+  }
+  if (rules.trackPenaltyCards) {
+    trick.forEach(({ card }) => {
+      if (rules.penaltyCard(card)) handPenaltyCards[winner.seat].push(card);
+    });
+  }
+
+  const tricksWon = [...(room.tricksWon || [0, 0, 0, 0])];
+  tricksWon[winner.seat] += 1;
+
+  // Koz oyunlarında + puana geçmek için kalan el sayısını düşür (seçen oyuncuda çarpan kadar düşer)
+  const remainingToPositive = [...(room.remainingToPositive || [0, 0, 0, 0])];
+  if (game.isTrump && remainingToPositive[winner.seat] > 0) {
+    const decrement = winner.seat === game.selectorIndex ? mode.selectorMultiplier : 1;
+    remainingToPositive[winner.seat] = Math.max(0, remainingToPositive[winner.seat] - decrement);
+  }
+
+  const heartBroken = Boolean(room.heartBroken) || trick.some(t => isHeart(t.card));
+
+  let endsHand = room.trickNumber >= TRICKS_PER_HAND;
+  if (rules.endsWhenTaken && trick.some(t => rules.penaltyCard(t.card))) endsHand = true;
+  if (rules.trackPenaltyCards) {
+    const taken = Object.values(handPenaltyCards).reduce((sum, arr) => sum + arr.length, 0);
+    if (taken >= countPenaltyCardsInDeck(rules)) endsHand = true;
+  }
+
+  return { winner, trickPoints, handPoints, handPenaltyCards, tricksWon, remainingToPositive, heartBroken, endsHand };
+}
+
+export function countPenaltyCardsInDeck(rules) {
+  return rules.penaltyCard ? fullDeck().filter(rules.penaltyCard).length : 0;
+}
+
+// Bu elde (trick) alan oyuncuya giden ceza kartları (animasyon için).
+// Ceza kartı olan oyunlarda yalnız o kartlar, El Almaz / Son İki gibi el cezalarında tüm el.
+export function getTrickPenaltyCards(trick, game, trickNumber, mode) {
+  if (!game || game.isTrump) return [];
+  const rules = getGameRules(game);
+  if (!rules) return [];
+  const cards = trick.map(t => t.card);
+  if (rules.penaltyCard) return cards.filter(rules.penaltyCard);
+  const pts = rules.trickPoints(trick, { points: mode.points[getPointsKey(game)] || 0, trickNumber });
+  return pts !== 0 ? cards : [];
+}
+
+// Henüz kimsenin almadığı ceza kartları ("Kalan ..." listesi için)
+export function getRemainingPenaltyCards(room) {
+  const rules = getGameRules(room.currentGame);
+  if (!rules || !rules.trackPenaltyCards) return [];
+  const takenIds = new Set();
+  Object.values(room.handPenaltyCards || {}).forEach(arr => (arr || []).forEach(c => takenIds.add(c.id)));
+  return fullDeck().filter(c => rules.penaltyCard(c) && !takenIds.has(c.id));
+}
+
+// ---------------------------------------------------------
+// DESTE, DAĞITIM & EL SONU (saf fonksiyonlar)
+// ---------------------------------------------------------
+// Karıştırılmış 52 kart
+export function createDeck() {
+  const deck = [];
+  for (const suit of SUITS) {
+    for (const rank of RANKS) {
+      deck.push({ suit, rank, id: `${suit}_${rank}` });
+    }
+  }
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+export function sortHand(cards) {
+  const order = { S: 0, H: 1, C: 2, D: 3 };
+  return [...cards].sort((a, b) => {
+    if (order[a.suit] !== order[b.suit]) return order[a.suit] - order[b.suit];
+    return b.rank - a.rank;
+  });
+}
+
+export function getTotalScoreboardPoints(room) {
+  const totals = [0, 0, 0, 0];
+  (room.scoreboard || []).forEach(row => {
+    (row.points || []).forEach((pts, idx) => {
+      totals[idx] += pts;
+    });
+  });
+  return totals;
+}
+
+// Koz turlarında artı puana geçmek için gereken başlangıç koz sayısı:
+// Her koz eli mode.points.trump puan verir; mevcut toplam puanın (totals[seatIdx] + currentHandPoints)
+// pozitif (> 0) olması için gereken minimum koz sayısı:
+export function getInitialTricksToPositive(room, seatIdx) {
+  const totals = getTotalScoreboardPoints(room);
+  const currentPts = (totals[seatIdx] || 0) + (room.handPoints?.[seatIdx] || 0);
+  if (currentPts > 0) return 0;
+  return Math.floor(Math.abs(currentPts) / getMode(room).points.trump) + 1;
+}
+
+// 52 kartı karıştırıp 4 oyuncuya dağıtır
+export function dealHands() {
+  const deck = createDeck();
+  const hands = {};
+  for (let i = 0; i < PLAYER_COUNT; i++) {
+    hands[i] = sortHand(deck.slice(i * TRICKS_PER_HAND, (i + 1) * TRICKS_PER_HAND));
+  }
+  return hands;
+}
+
+
+// El bittiğinde yazılacak alanlar (seçen oyuncunun puanı 2x). extraRow puan tablosu satırına eklenir.
+export function buildHandFinishFields(room, rawPoints, extraRow = {}) {
+  const mode = getMode(room);
+  const game = room.currentGame;
+  const mult = mode.selectorMultiplier;
+  const finalPoints = rawPoints.map((pts, idx) => (idx === game.selectorIndex ? pts * mult : pts));
+
+  const scoreboard = [...(room.scoreboard || [])];
+  scoreboard.push({
+    handNo: room.handNumber,
+    gameLabel: game.label,
+    selectorIndex: game.selectorIndex,
+    is2x: mult > 1,
+    points: finalPoints,
+    ...extraRow
+  });
+
+  const nextHandNo = room.handNumber + 1;
+  const fields = { scoreboard, trick: [], lastTrick: null, claim: null };
+  if (nextHandNo > getTotalHands(mode)) {
+    fields.status = "finished";
+  } else {
+    fields.status = "round_summary";
+    fields.nextHandNo = nextHandNo;
+    fields.summaryUntil = Date.now() + 2800;
+  }
+  return fields;
+}
+
