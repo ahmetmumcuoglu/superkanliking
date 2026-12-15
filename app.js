@@ -54,6 +54,7 @@ let roomRef = null;
 let currentRoomData = null;
 let selectedCardId = null;
 let isPlayingCard = false;
+let premoveCardId = null; // Sıra gelmeden seçilen, sıra gelince otomatik atılacak kart
 
 // =========================================================
 // 4. YARDIMCI FONKSİYONLAR
@@ -93,7 +94,7 @@ function sortHand(cards) {
   });
 }
 
-function renderCardHTML(card, clickable = false, isSelected = false) {
+function renderCardHTML(card, clickable = false, isSelected = false, isPremove = false) {
   const isRed = card.suit === "H" || card.suit === "D";
   const isCourt = card.rank === 11 || card.rank === 12 || card.rank === 13;
   const rLabel = RANK_LABELS[card.rank] || card.rank;
@@ -101,7 +102,7 @@ function renderCardHTML(card, clickable = false, isSelected = false) {
   const centerContent = isCourt ? rLabel : sSymbol;
 
   return `
-    <div class="card ${isRed ? "red" : "black"} ${isCourt ? "court-card" : ""} ${isSelected ? "selected" : ""}" ${clickable ? `data-card-id="${card.id}"` : ""}>
+    <div class="card ${isRed ? "red" : "black"} ${isCourt ? "court-card" : ""} ${isSelected ? "selected" : ""} ${isPremove ? "premove" : ""}" ${clickable ? `data-card-id="${card.id}"` : ""}>
       <div class="card-corner">${rLabel}${sSymbol}</div>
       <div class="card-center">${centerContent}</div>
       <div class="card-corner" style="text-align:right">${rLabel}${sSymbol}</div>
@@ -331,10 +332,12 @@ async function handleRoomUpdate(room) {
 
   showScreen("game-screen");
   renderGameUI(room);
+  tryPlayPremove(room);
 }
 
 async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {
   selectedCardId = null;
+  premoveCardId = null;
   isPlayingCard = false;
   document.getElementById("scoreboard-modal").classList.add("hidden");
 
@@ -505,9 +508,18 @@ function handleCardClick(cardId) {
   const room = currentRoomData;
   if (!room) return;
 
-  if (room.status !== "playing" || room.turnIndex !== mySeatIndex) {
+  if (room.status !== "playing") {
     selectedCardId = null;
     playCard(cardId);
+    return;
+  }
+
+  // Sıra bende değilse (veya el toplanıyorsa) kartı ön hamle olarak işaretle
+  const trickFull = (room.trick || []).length >= 4;
+  if (room.turnIndex !== mySeatIndex || trickFull) {
+    selectedCardId = null;
+    premoveCardId = premoveCardId === cardId ? null : cardId;
+    renderGameUI(room);
     return;
   }
 
@@ -686,6 +698,7 @@ async function resolveTrick(room, updatedHand, trick) {
 
 async function finishHand(room, rawPoints) {
   selectedCardId = null;
+  premoveCardId = null;
   isPlayingCard = false;
   const game = room.currentGame;
 
@@ -726,6 +739,43 @@ async function finishHand(room, rawPoints) {
     nextHandNo,
     summaryUntil
   });
+}
+
+// Sıra bana geldiyse ön hamle kartını oyna; kural dışıysa iptal et
+function tryPlayPremove(room) {
+  if (!premoveCardId) return;
+
+  if (room.status !== "playing") {
+    premoveCardId = null;
+    return;
+  }
+
+  const myCards = (room.hands && room.hands[mySeatIndex]) || [];
+  const card = myCards.find(c => c.id === premoveCardId);
+  if (!card) {
+    premoveCardId = null;
+    return;
+  }
+
+  const trick = room.trick || [];
+  if (room.turnIndex !== mySeatIndex || trick.length >= 4 || isPlayingCard) return;
+
+  const cardId = premoveCardId;
+  premoveCardId = null;
+
+  const error = validateCardPlay(room, mySeatIndex, card);
+  if (error) {
+    // Bağlantı bekleniyorsa ön hamleyi koru, sonra tekrar denenir
+    if (error.startsWith("Bağlantısı kopan")) {
+      premoveCardId = cardId;
+      return;
+    }
+    showToast(`Ön hamle iptal edildi: ${error}`);
+    renderGameUI(room);
+    return;
+  }
+
+  playCard(cardId);
 }
 
 // =========================================================
@@ -892,8 +942,11 @@ function renderGameUI(room) {
   if (selectedCardId && !myCards.some(c => c.id === selectedCardId)) {
     selectedCardId = null;
   }
+  if (premoveCardId && !myCards.some(c => c.id === premoveCardId)) {
+    premoveCardId = null;
+  }
   myHandEl.innerHTML = myCards
-    .map(c => renderCardHTML(c, true, c.id === selectedCardId))
+    .map(c => renderCardHTML(c, true, c.id === selectedCardId, c.id === premoveCardId))
     .join("");
   myHandEl.querySelectorAll(".card").forEach(el => {
     el.addEventListener("click", () => handleCardClick(el.dataset.cardId));

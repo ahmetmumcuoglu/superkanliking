@@ -731,6 +731,15 @@ html, body {
   z-index: 12;
 }
 
+/* Ön hamle (premove): sıra gelince otomatik atılacak kart */
+.my-hand .card.premove {
+  transform: translateY(-22px);
+  outline: 3px dashed #38bdf8;
+  outline-offset: -3px;
+  box-shadow: 0 10px 22px rgba(56, 189, 248, 0.45);
+  z-index: 12;
+}
+
 /* =========================================================
    MODALLAR & PUAN TABLOSU
    ========================================================= */
