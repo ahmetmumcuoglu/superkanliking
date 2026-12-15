@@ -671,6 +671,13 @@ async function resolveTrick(room, updatedHand, trick) {
   });
 
   setTimeout(async () => {
+    // Bu arada el manuel bitirildiyse (veya durum değiştiyse) hiçbir şey yazma
+    const latest = (await roomRef.once("value")).val();
+    if (!latest || latest.status !== "playing" || latest.handNumber !== room.handNumber ||
+        latest.trickNumber !== room.trickNumber) {
+      return;
+    }
+
     if (shouldEndHandEarly || room.trickNumber >= 13) {
       await finishHand(
         { ...room, heartBroken: trickHasHeart, remainingToPositive: newRemainingToPositive },
@@ -771,6 +778,119 @@ function tryPlayPremove(room) {
 
   playCard(cardId);
 }
+
+// =========================================================
+// ELİ MANUEL BİTİRME (hata olduğunda oyunu kurtarmak için)
+// =========================================================
+let manualFinishHandNo = null; // Modal hangi el için açıldı
+
+function updateManualFinishUI(room) {
+  const btn = document.getElementById("btn-open-manual-finish");
+  const modal = document.getElementById("manual-finish-modal");
+  const canFinish = room.status === "playing";
+  btn.classList.toggle("hidden", !canFinish);
+
+  // El değiştiyse veya oyun aşaması bittiyse açık modalı kapat
+  if (!modal.classList.contains("hidden") &&
+      (!canFinish || room.handNumber !== manualFinishHandNo)) {
+    modal.classList.add("hidden");
+    manualFinishHandNo = null;
+  }
+}
+
+function openManualFinishModal() {
+  const room = currentRoomData;
+  if (!room || room.status !== "playing") return;
+
+  const players = room.players || {};
+  const game = room.currentGame;
+  const handPoints = room.handPoints || [0, 0, 0, 0];
+  manualFinishHandNo = room.handNumber;
+
+  document.getElementById("manual-finish-desc").textContent =
+    `${room.handNumber}. el — ${game?.label || ""}. Her oyuncunun bu elden alacağı puanı girin ` +
+    `(seçen oyuncunun 2x'i dahil, son hali). Kutular şu ana kadarki puanlarla dolduruldu. ` +
+    `Kaydedince el bitip puan tablosuna yazılır ve sıradaki el başlar.`;
+
+  document.getElementById("manual-finish-inputs").innerHTML = [0, 1, 2, 3].map(i => {
+    const isSelector = game && game.selectorIndex === i;
+    const value = (handPoints[i] || 0) * (isSelector ? 2 : 1);
+    return `
+      <div>
+        <label for="manual-pts-${i}">${players[i]?.name || `Oyuncu ${i + 1}`}${isSelector ? " (seçen, 2x)" : ""}</label>
+        <input type="number" id="manual-pts-${i}" step="10" value="${value}" />
+      </div>
+    `;
+  }).join("");
+
+  document.getElementById("manual-finish-modal").classList.remove("hidden");
+}
+
+async function confirmManualFinish() {
+  const points = [0, 1, 2, 3].map(i =>
+    Number(document.getElementById(`manual-pts-${i}`).value)
+  );
+  if (points.some(p => !Number.isFinite(p))) {
+    showToast("Her oyuncu için geçerli bir puan girin.");
+    return;
+  }
+
+  const expectedHandNo = manualFinishHandNo;
+  const confirmBtn = document.getElementById("btn-confirm-manual-finish");
+  confirmBtn.disabled = true;
+
+  try {
+    // Transaction: iki oyuncu aynı anda bitirmeye çalışırsa el yalnızca bir kez kaydedilir
+    const result = await roomRef.transaction(room => {
+      if (!room) return room;
+      if (room.status !== "playing" || room.handNumber !== expectedHandNo) return; // iptal
+
+      const game = room.currentGame || {};
+      const scoreboard = [...(room.scoreboard || [])];
+      scoreboard.push({
+        handNo: room.handNumber,
+        gameLabel: game.label || "?",
+        selectorIndex: game.selectorIndex ?? null,
+        is2x: true,
+        manual: true,
+        points
+      });
+
+      const nextHandNo = room.handNumber + 1;
+      room.scoreboard = scoreboard;
+      room.trick = null;
+      room.lastTrick = null;
+      room.turnIndex = null;
+
+      if (nextHandNo > 20) {
+        room.status = "finished";
+      } else {
+        room.status = "round_summary";
+        room.nextHandNo = nextHandNo;
+        room.summaryUntil = Date.now() + 2800;
+      }
+      return room;
+    });
+
+    if (!result.committed) {
+      showToast("Bu el zaten bitmiş veya değişmiş, kayıt yapılmadı.");
+    }
+    document.getElementById("manual-finish-modal").classList.add("hidden");
+    manualFinishHandNo = null;
+  } catch (err) {
+    console.error(err);
+    showToast("Kaydedilemedi, bağlantını kontrol edip tekrar dene.");
+  } finally {
+    confirmBtn.disabled = false;
+  }
+}
+
+document.getElementById("btn-open-manual-finish").addEventListener("click", openManualFinishModal);
+document.getElementById("btn-close-manual-finish").addEventListener("click", () => {
+  document.getElementById("manual-finish-modal").classList.add("hidden");
+  manualFinishHandNo = null;
+});
+document.getElementById("btn-confirm-manual-finish").addEventListener("click", confirmManualFinish);
 
 // =========================================================
 // 8. ARAYÜZ (UI) & SEÇİM MODALLARI RENDER
@@ -947,6 +1067,7 @@ function renderGameUI(room) {
   });
 
   updateBannerAndModals(room);
+  updateManualFinishUI(room);
 }
 
 function renderSequenceTracker(room) {
@@ -1156,7 +1277,7 @@ function renderScoreboard(room) {
     return `
       <tr>
         <td>${row.handNo}</td>
-        <td>${row.gameLabel}</td>
+        <td>${row.gameLabel}${row.manual ? `<span class="manual-tag">(manuel)</span>` : ""}</td>
         ${row.points.map((pts, idx) => {
           const is2xCell = row.is2x && row.selectorIndex === idx;
           return `<td>${pts}${is2xCell ? `<span class="x2-tag">2x</span>` : ""}</td>`;

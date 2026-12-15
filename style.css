@@ -773,6 +773,43 @@ html, body {
   margin-bottom: 12px;
 }
 
+/* Eli manuel bitir: oyuncu başına puan girişleri */
+.manual-finish-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.manual-finish-grid label {
+  display: block;
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.manual-finish-grid input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(30, 41, 59, 0.92);
+  color: var(--text-main);
+  font-size: 0.92rem;
+  outline: none;
+}
+
+.manual-finish-grid input:focus {
+  border-color: var(--accent);
+}
+
+.manual-tag {
+  margin-left: 4px;
+  font-size: 0.7rem;
+  color: var(--danger);
+}
+
 .modal-desc {
   font-size: 0.85rem;
   color: var(--text-muted);
