@@ -115,28 +115,30 @@ const FIGURES = {
 
 // Çerçeve: referans kartlardaki gibi kartın büyük kısmını kaplar;
 // köşe harfleri çerçevenin dışındaki dar kenarlarda kalır.
-const FRAME = { x: 15, y: 13.3, w: 70, h: 113.4 }; // 70/113.4 = 100/162
+// Çerçeve köşe harflerine yer açacak kadar dar; köşe harfleri çerçevenin solundaki
+// boşlukta, sayılı kartlardaki rakamlarla aynı boyutta durur.
+const FRAME = { x: 18, y: 13.3, w: 64, h: 113.4 }; // 64/113.4 ≈ 100/177
 
 function faceArt(rank, suit, ink) {
-  const half = `<g transform="translate(50 81) scale(0.93) translate(-50 -88.5)">${FIGURES[rank]}</g>`;
+  const half = FIGURES[rank];
   const inner =
-    `<rect x="1" y="1" width="98" height="160" rx="3" fill="${CARD_COLORS.panel}" stroke="${G}" stroke-width="1.2"/>` +
-    `<rect x="4" y="4" width="92" height="154" rx="2" fill="none" stroke="${G}" stroke-width="0.5"/>` +
+    `<rect x="1" y="1" width="98" height="175" rx="3" fill="${CARD_COLORS.panel}" stroke="${G}" stroke-width="1.2"/>` +
+    `<rect x="4" y="4" width="92" height="169" rx="2" fill="none" stroke="${G}" stroke-width="0.5"/>` +
     half +
-    `<g transform="rotate(180 50 81)">${half}</g>` +
-    `<path d="M4 81H96" stroke="${G}" stroke-width="0.8"/>` +
-    pip(suit, 7, 6, 18, ink) +
-    pip(suit, 75, 138, 18, ink, true);
-  return `<svg x="${FRAME.x}" y="${FRAME.y}" width="${FRAME.w}" height="${FRAME.h}" viewBox="0 0 100 162">${inner.replace(/INK/g, ink)}</svg>`;
+    `<g transform="rotate(180 50 88.5)">${half}</g>` +
+    `<path d="M4 88.5H96" stroke="${G}" stroke-width="0.8"/>` +
+    pip(suit, 6, 6, 16, ink) +
+    pip(suit, 78, 155, 16, ink, true);
+  return `<svg x="${FRAME.x}" y="${FRAME.y}" width="${FRAME.w}" height="${FRAME.h}" viewBox="0 0 100 177">${inner.replace(/INK/g, ink)}</svg>`;
 }
 
 // Köşe: sayılı kartlarda ve As'ta klasik kartlardaki gibi büyük rakam;
-// J/Q/K'de harf, çerçevenin dışındaki dar kenara sığacak boyutta kalır.
+// J/Q/K'de harf neredeyse aynı boyutta, çerçevenin solundaki boşlukta durur.
 function cornerIndex(rank, suit, ink) {
   const label = cardLabel(rank);
   if (rank >= 11 && rank <= 13) {
-    return `<text x="8" y="14.5" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="13" fill="${ink}">${label}</text>` +
-      pip(suit, 4, 17.5, 8, ink);
+    return `<text x="9.5" y="21" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="19" fill="${ink}">${label}</text>` +
+      pip(suit, 4.5, 24.5, 11, ink);
   }
   const ten = rank === 10;
   const text = `<text x="${ten ? 10.5 : 10}" y="21" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="${ten ? 18 : 21}"${ten ? ` letter-spacing="-1.4"` : ""} ${LINING} fill="${ink}">${label}</text>`;
