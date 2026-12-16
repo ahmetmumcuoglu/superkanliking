@@ -181,26 +181,22 @@ export function renderGameUI(room) {
     el.addEventListener("click", () => handleCardClick(el.dataset.cardId));
   });
 
-  updateBannerAndModals(room);
+  updateModals(room);
   updateManualFinishUI(room);
   updateClaimUI(room);
   updateLastTrickWidget(room);
 }
 
-export function updateBannerAndModals(room) {
-  const banner = document.getElementById("status-banner");
+export function updateModals(room) {
   const modal = document.getElementById("selection-modal");
   const scoreboardModal = document.getElementById("scoreboard-modal");
-  const players = room.players || {};
 
   if (room.status === "round_summary") {
     modal.classList.add("hidden");
     // Koz ellerinin sonunda puan tablosu otomatik açılmaz (istenirse butondan açılabilir)
     if (room.currentGame?.isTrump) {
-      banner.textContent = `${room.handNumber}. tur tamamlandı — Sıradaki el hazırlanıyor...`;
       return;
     }
-    banner.textContent = `${room.handNumber}. tur tamamlandı — Puan tablosu gösteriliyor...`;
     renderScoreboard(room);
     scoreboardModal.classList.remove("hidden");
     return;
@@ -208,7 +204,6 @@ export function updateBannerAndModals(room) {
 
   if (room.status === "finished") {
     modal.classList.add("hidden");
-    banner.textContent = "Oyun Bitti! Sonuçları görmek için Puan Tablosuna tıklayın.";
     scoreboardModal.classList.remove("hidden");
     renderScoreboard(room);
     maybePlayWinAnimation(room); // Puan tablosunun üstünde; dokununca kapanır
@@ -217,9 +212,6 @@ export function updateBannerAndModals(room) {
 
   if (room.status === "draft_penalties") {
     const selIdx = Number(room.selectorIndex ?? 0);
-    const selName = players[selIdx]?.name || "Oyuncu";
-    banner.textContent = `Ceza Sıralaması Belirleniyor — Sıra: ${selName}`;
-
     if (selIdx === Number(state.mySeatIndex)) {
       openDraftPenaltyModal(room);
     } else {
@@ -230,9 +222,6 @@ export function updateBannerAndModals(room) {
 
   if (room.status === "draft_trumps") {
     const selIdx = Number(room.selectorIndex ?? 0);
-    const selName = players[selIdx]?.name || "Oyuncu";
-    banner.textContent = `${getMode(room).trumpHands} Turluk Koz Sıralaması Belirleniyor — Sıra: ${selName}`;
-
     if (selIdx === Number(state.mySeatIndex)) {
       openDraftTrumpModal(room);
     } else {
@@ -242,7 +231,4 @@ export function updateBannerAndModals(room) {
   }
 
   modal.classList.add("hidden");
-  banner.textContent = room.currentGame
-    ? `${room.currentGame.label} (${players[room.currentGame.selectorIndex]?.name || ""})`
-    : "Oyun Hazırlanıyor...";
 }

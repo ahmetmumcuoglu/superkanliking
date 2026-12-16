@@ -429,16 +429,6 @@ html, body {
   text-decoration: line-through;
 }
 
-.status-banner {
-  text-align: center;
-  font-size: 0.85rem;
-  font-weight: 700;
-  padding: 6px 10px;
-  background: rgba(15, 23, 42, 0.72);
-  color: #fef08a;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
 /* =========================================================
    MASA ALANI & KOLTUK YERLEŞİMİ
    ========================================================= */
