@@ -892,6 +892,60 @@ html, body {
   top: 0;
 }
 
+/* Klasik King takip işaretleri: ceza üçgenleri ve koz daireleri, kullanılınca dolar */
+.selection-marks {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  margin-top: 5px;
+}
+
+.mark-penalty,
+.mark-trump {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+}
+
+.mark-penalty {
+  /* Kenarlıklı boş üçgen: dış katman kenar rengi, iç katman zemin rengi */
+  background: #cbd5e1;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  position: relative;
+}
+
+.mark-penalty::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #1e293b;
+  clip-path: polygon(50% 24%, 82% 87%, 18% 87%);
+}
+
+.mark-penalty.used::after {
+  display: none;
+}
+
+.mark-penalty.used {
+  background: #f87171;
+}
+
+.mark-trump {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.mark-penalty + .mark-trump {
+  margin-left: 4px;
+}
+
+.mark-trump.used {
+  background: #fbbf24;
+  border-color: #fbbf24;
+}
+
 #scoreboard-table tfoot td {
   font-weight: 800;
   background: rgba(245, 158, 11, 0.15);

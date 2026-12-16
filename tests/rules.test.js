@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   MODES, GAME_TYPES, TRUMP_GAMES, PLAYER_COUNT, getMode, getTotalHands, getFirstTrumpHand, isTrumpHand,
   getTrickWinner, validateCardPlay, computeTrickResult, getTrickPenaltyCards, getRemainingPenaltyCards,
-  buildHandFinishFields, getInitialTricksToPositive, dealHands, getPlayableCardIds
+  buildHandFinishFields, getInitialTricksToPositive, dealHands, getPlayableCardIds, getSelectionMarks
 } from "../js/rules.js";
 import { c, makeRoom, penaltyGame, trumpGame } from "./helpers.js";
 
@@ -259,5 +259,30 @@ describe("Atılabilir kart vurgusu", () => {
     const hand = [c("H", 5), c("S", 3)];
     const room = makeRoom({ currentGame: penaltyGame("no_hearts"), hands: { 0: hand } });
     assert.deepEqual([...getPlayableCardIds(room, 0)], [hand[1].id]);
+  });
+});
+
+describe("Puan tablosu takip işaretleri", () => {
+  test("Taslakta seçilen eller, el başlayana kadar işaretlenmez", () => {
+    const room = makeRoom({ status: "draft_penalties", currentGame: null,
+      plannedPenalties: [{ type: "no_hearts", selectorIndex: 0 }] });
+    const { penaltyPerPlayer, trumpPerPlayer, marks } = getSelectionMarks(room);
+    assert.equal(penaltyPerPlayer, 3);
+    assert.equal(trumpPerPlayer, 2);
+    assert.ok(marks.every(m => m.penalty === 0 && m.trump === 0));
+  });
+  test("Biten eller ve oynanan el seçen oyuncuya ceza/koz olarak yazılır", () => {
+    const room = makeRoom({
+      handNumber: 14, currentGame: trumpGame("S", 2),
+      scoreboard: [
+        { handNo: 1, selectorIndex: 0, points: [0, 0, 0, 0] },
+        { handNo: 2, selectorIndex: 0, points: [0, 0, 0, 0] },
+        { handNo: 13, selectorIndex: 1, points: [0, 0, 0, 0] }
+      ]
+    });
+    const { marks } = getSelectionMarks(room);
+    assert.deepEqual(marks, [
+      { penalty: 2, trump: 0 }, { penalty: 0, trump: 1 }, { penalty: 0, trump: 1 }, { penalty: 0, trump: 0 }
+    ]);
   });
 });

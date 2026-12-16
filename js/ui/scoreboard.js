@@ -1,7 +1,7 @@
 // 9. PUAN TABLOSU POP-UP
 // =========================================================
 // Puan tablosu butonlarını bağlar
-import { getMode } from "../rules.js";
+import { getMode, getSelectionMarks } from "../rules.js";
 import { state } from "../state.js";
 
 export function initScoreboard() {
@@ -21,14 +21,23 @@ export function renderScoreboard(room) {
   const board = room.scoreboard || [];
   const table = document.getElementById("scoreboard-table");
 
+  const { penaltyPerPlayer, trumpPerPlayer, marks } = getSelectionMarks(room);
+  const shapes = (count, used, cls, label) =>
+    Array.from({ length: count }, (_, i) =>
+      `<span class="${cls} ${i < used ? "used" : ""}" title="${label}"></span>`).join("");
+
   table.querySelector("thead").innerHTML = `
     <tr>
       <th>El</th>
       <th>Oyun</th>
-      <th>${players[0]?.name || "1"}</th>
-      <th>${players[1]?.name || "2"}</th>
-      <th>${players[2]?.name || "3"}</th>
-      <th>${players[3]?.name || "4"}</th>
+      ${[0, 1, 2, 3].map(i => `
+        <th>
+          <div>${players[i]?.name || i + 1}</div>
+          <div class="selection-marks" aria-label="Ceza: ${marks[i].penalty}/${penaltyPerPlayer}, Koz: ${marks[i].trump}/${trumpPerPlayer}">
+            ${shapes(penaltyPerPlayer, marks[i].penalty, "mark-penalty", "Ceza")}
+            ${shapes(trumpPerPlayer, marks[i].trump, "mark-trump", "Koz")}
+          </div>
+        </th>`).join("")}
     </tr>
   `;
 

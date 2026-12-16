@@ -421,6 +421,30 @@ export function dealHands() {
 }
 
 
+// Puan tablosundaki takip işaretleri: her oyuncunun ceza / koz hakkından kaçını kullandığı.
+// Bir hak, o oyuncunun seçtiği el başladığında (veya seçim el başında yapılıyorsa seçildiğinde) dolar;
+// önceden yapılan taslak seçimler (Süper Kanlı) el başlayana kadar sayılmaz.
+export function getSelectionMarks(room) {
+  const mode = getMode(room);
+  const started = new Map(); // handNo -> selectorIndex
+  (room.scoreboard || []).forEach(row => started.set(row.handNo, row.selectorIndex));
+  const game = room.currentGame;
+  if (room.status === "playing" && game && game.selectorIndex != null && !started.has(room.handNumber)) {
+    started.set(room.handNumber, game.selectorIndex);
+  }
+
+  const marks = Array.from({ length: PLAYER_COUNT }, () => ({ penalty: 0, trump: 0 }));
+  started.forEach((seat, handNo) => {
+    if (seat == null || !marks[seat]) return;
+    marks[seat][isTrumpHand(mode, handNo) ? "trump" : "penalty"]++;
+  });
+  return {
+    penaltyPerPlayer: mode.penaltyHands / PLAYER_COUNT,
+    trumpPerPlayer: mode.trumpHands / PLAYER_COUNT,
+    marks
+  };
+}
+
 // El bittiğinde yazılacak alanlar (seçen oyuncunun puanı 2x). extraRow puan tablosu satırına eklenir.
 export function buildHandFinishFields(room, rawPoints, extraRow = {}) {
   const mode = getMode(room);
