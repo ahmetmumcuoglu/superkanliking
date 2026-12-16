@@ -713,11 +713,33 @@ html, body {
 .my-hand .card {
   width: var(--card-w);
   height: var(--card-h);
+  margin-left: -36px;
+}
+
+/* Yeni suit'in ilk kartı: suitler arasındaki eski mesafe korunur, gruplar ayrışır */
+.my-hand .card.suit-start {
   margin-left: -18px;
 }
 
 .my-hand .card:first-child {
   margin-left: 0;
+}
+
+/* Masada kart varken kurala göre atılabilen kartlar yukarı çıkar, diğerleri soluklaşır */
+.my-hand .card.playable {
+  transform: translateY(-14px);
+}
+
+.my-hand .card.unplayable {
+  filter: brightness(0.72) saturate(0.7);
+}
+
+.my-hand .card.playable:hover {
+  transform: translateY(-20px);
+}
+
+.my-hand .card.unplayable:not(.premove):hover {
+  transform: none;
 }
 
 .my-hand .card:hover {
@@ -954,6 +976,10 @@ html, body {
   }
 
   .my-hand .card {
+    margin-left: -38px;
+  }
+
+  .my-hand .card.suit-start {
     margin-left: -20px;
   }
 

@@ -6,7 +6,7 @@ import { updateClaimUI } from "../claim.js";
 import { openDraftPenaltyModal, openDraftTrumpModal } from "../draft.js";
 import { handleCardClick } from "../game.js";
 import { updateManualFinishUI } from "../manual-finish.js";
-import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, getRemainingPenaltyCards, getTotalHands, isTrumpHand } from "../rules.js";
+import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, getPlayableCardIds, getRemainingPenaltyCards, getTotalHands, isTrumpHand } from "../rules.js";
 import { state } from "../state.js";
 import { flyingPenaltyIds, trackCompletedTrick } from "./animations.js";
 import { getSeatMap, renderCardHTML, renderMiniCardHTML } from "./common.js";
@@ -157,8 +157,16 @@ export function renderGameUI(room) {
   if (state.premoveCardId && !myCards.some(c => c.id === state.premoveCardId)) {
     state.premoveCardId = null;
   }
+  // Kartlar suitlere göre gruplanır; masada atılan kart varsa kurala uyan kartlar öne çıkar
+  const playableIds = getPlayableCardIds(room, state.mySeatIndex);
+  myHandEl.classList.toggle("has-playable", Boolean(playableIds));
   myHandEl.innerHTML = myCards
-    .map(c => renderCardHTML(c, true, c.id === state.selectedCardId, c.id === state.premoveCardId))
+    .map((c, i) => {
+      const classes = [];
+      if (i > 0 && myCards[i - 1].suit !== c.suit) classes.push("suit-start");
+      if (playableIds) classes.push(playableIds.has(c.id) ? "playable" : "unplayable");
+      return renderCardHTML(c, true, c.id === state.selectedCardId, c.id === state.premoveCardId, classes.join(" "));
+    })
     .join("");
   myHandEl.querySelectorAll(".card").forEach(el => {
     el.addEventListener("click", () => handleCardClick(el.dataset.cardId));

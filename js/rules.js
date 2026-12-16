@@ -221,6 +221,13 @@ export function validateCardPlay(room, seatIndex, card) {
   if (trick.length >= PLAYER_COUNT) return "El toplanıyor, bekle...";
   if (room.turnIndex !== seatIndex) return "Sıra sende değil!";
 
+  return getCardRuleError(room, seatIndex, card);
+}
+
+// Yalnızca oyun kuralı (renk takibi, koz, kupa kısıtı) açısından kartın atılabilirliği;
+// sıra / bağlantı / oylama gibi anlık durumlara bakmaz.
+export function getCardRuleError(room, seatIndex, card) {
+  const trick = room.trick || [];
   const myCards = (room.hands && room.hands[seatIndex]) || [];
   const game = room.currentGame;
   const rules = getGameRules(game) || {};
@@ -269,6 +276,20 @@ export function validateCardPlay(room, seatIndex, card) {
     if (myCards.some(test) && !test(card)) return message(leadSuit);
   }
   return null;
+}
+
+// Eldeki kartlardan kurala göre atılabilenlerin id kümesi. Masada atılacak bir el yoksa,
+// oyuncu bu elde zaten kart attıysa veya tüm kartlar atılabiliyorsa null döner (vurgu gerekmez).
+export function getPlayableCardIds(room, seatIndex) {
+  if (room.status !== "playing") return null;
+  const trick = room.trick || [];
+  if (trick.length >= PLAYER_COUNT || trick.some(t => t.seat === seatIndex)) return null;
+  // El başlatırken yalnızca sıra bendeyse (kupa kısıtı gibi) vurgula
+  if (trick.length === 0 && room.turnIndex !== seatIndex) return null;
+  const myCards = (room.hands && room.hands[seatIndex]) || [];
+  const playable = myCards.filter(c => getCardRuleError(room, seatIndex, c) === null);
+  if (playable.length === 0 || playable.length === myCards.length) return null;
+  return new Set(playable.map(c => c.id));
 }
 
 // 4 kart tamamlanan elin sonucunu hesaplar (oda verisini değiştirmez).

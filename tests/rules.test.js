@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   MODES, GAME_TYPES, TRUMP_GAMES, PLAYER_COUNT, getMode, getTotalHands, getFirstTrumpHand, isTrumpHand,
   getTrickWinner, validateCardPlay, computeTrickResult, getTrickPenaltyCards, getRemainingPenaltyCards,
-  buildHandFinishFields, getInitialTricksToPositive, dealHands
+  buildHandFinishFields, getInitialTricksToPositive, dealHands, getPlayableCardIds
 } from "../js/rules.js";
 import { c, makeRoom, penaltyGame, trumpGame } from "./helpers.js";
 
@@ -241,4 +241,23 @@ describe("Dağıtım ve el sonu", () => {
 
 test("Her koz türü TRUMP_GAMES'te tanımlı", () => {
   assert.deepEqual(Object.values(TRUMP_GAMES).map(t => t.suit).sort(), ["C", "D", "H", "S"]);
+});
+
+describe("Atılabilir kart vurgusu", () => {
+  test("Yerdeki rengi takip eden kartlar vurgulanır, sıra beklenirken de", () => {
+    const hand = [c("S", 9), c("S", 4), c("D", 2)];
+    const room = makeRoom({ turnIndex: 2, trick: [{ seat: 0, card: c("S", 5) }], hands: { 1: hand } });
+    assert.deepEqual([...getPlayableCardIds(room, 1)].sort(), [hand[0].id, hand[1].id].sort());
+  });
+  test("Tüm kartlar atılabiliyorsa, yerde kart yoksa veya oyuncu attıysa vurgu yok", () => {
+    const room = makeRoom({ turnIndex: 1, trick: [{ seat: 0, card: c("C", 5) }], hands: { 1: [c("S", 9), c("D", 2)] } });
+    assert.equal(getPlayableCardIds(room, 1), null);
+    assert.equal(getPlayableCardIds({ ...room, trick: [] , turnIndex: 2 }, 1), null);
+    assert.equal(getPlayableCardIds({ ...room, trick: [{ seat: 1, card: c("S", 3) }] }, 1), null);
+  });
+  test("El başlatırken kupa kısıtı vurgulanır", () => {
+    const hand = [c("H", 5), c("S", 3)];
+    const room = makeRoom({ currentGame: penaltyGame("no_hearts"), hands: { 0: hand } });
+    assert.deepEqual([...getPlayableCardIds(room, 0)], [hand[1].id]);
+  });
 });

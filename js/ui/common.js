@@ -19,11 +19,11 @@ export function showScreen(id) {
   document.getElementById(id).classList.add("active");
 }
 
-export function renderCardHTML(card, clickable = false, isSelected = false, isPremove = false) {
+export function renderCardHTML(card, clickable = false, isSelected = false, isPremove = false, extraClass = "") {
   const isRed = card.suit === "H" || card.suit === "D";
   const label = `${RANK_LABELS[card.rank] || card.rank}${SUIT_SYMBOLS[card.suit]}`;
   return `
-    <div class="card ${isRed ? "red" : "black"} ${isSelected ? "selected" : ""} ${isPremove ? "premove" : ""}" ${clickable ? `data-card-id="${card.id}"` : ""} role="img" aria-label="${label}">${cardFaceSVG(card)}</div>
+    <div class="card ${isRed ? "red" : "black"} ${isSelected ? "selected" : ""} ${isPremove ? "premove" : ""} ${extraClass}" ${clickable ? `data-card-id="${card.id}"` : ""} role="img" aria-label="${label}">${cardFaceSVG(card)}</div>
   `;
 }
 
