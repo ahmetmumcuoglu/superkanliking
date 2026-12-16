@@ -3,6 +3,7 @@
 // Puan tablosu butonlarını bağlar
 import { getMode, getSelectionMarks } from "../rules.js";
 import { state } from "../state.js";
+import { renderSelectionMarksHTML } from "./common.js";
 
 export function initScoreboard() {
   document.getElementById("btn-open-scoreboard").addEventListener("click", () => {
@@ -22,10 +23,6 @@ export function renderScoreboard(room) {
   const table = document.getElementById("scoreboard-table");
 
   const { penaltyPerPlayer, trumpPerPlayer, marks } = getSelectionMarks(room);
-  const shapes = (count, used, cls, label) =>
-    Array.from({ length: count }, (_, i) =>
-      `<span class="${cls} ${i < used ? "used" : ""}" title="${label}"></span>`).join("");
-
   table.querySelector("thead").innerHTML = `
     <tr>
       <th>El</th>
@@ -33,10 +30,7 @@ export function renderScoreboard(room) {
       ${[0, 1, 2, 3].map(i => `
         <th>
           <div>${players[i]?.name || i + 1}</div>
-          <div class="selection-marks" aria-label="Ceza: ${marks[i].penalty}/${penaltyPerPlayer}, Koz: ${marks[i].trump}/${trumpPerPlayer}">
-            ${shapes(penaltyPerPlayer, marks[i].penalty, "mark-penalty", "Ceza")}
-            ${shapes(trumpPerPlayer, marks[i].trump, "mark-trump", "Koz")}
-          </div>
+          ${renderSelectionMarksHTML(marks[i], penaltyPerPlayer, trumpPerPlayer)}
         </th>`).join("")}
     </tr>
   `;

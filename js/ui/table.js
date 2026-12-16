@@ -6,12 +6,12 @@ import { updateClaimUI } from "../claim.js";
 import { openDraftPenaltyModal, openDraftTrumpModal } from "../draft.js";
 import { handleCardClick } from "../game.js";
 import { updateManualFinishUI } from "../manual-finish.js";
-import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, getPlayableCardIds, getRemainingPenaltyCards, getTotalHands, isTrumpHand } from "../rules.js";
+import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, getPlayableCardIds, getRemainingPenaltyCards, getSelectionMarks, getTotalHands, isTrumpHand } from "../rules.js";
 import { state } from "../state.js";
 import { flyingPenaltyIds, trackCompletedTrick } from "./animations.js";
-import { getSeatMap, renderCardHTML, renderMiniCardHTML } from "./common.js";
+import { getSeatMap, renderCardHTML, renderMiniCardHTML, renderSelectionMarksHTML } from "./common.js";
 import { renderGameSchedule } from "./schedule.js";
-import { renderHandFan } from "./hand-fan.js";
+import { isHandOpen, renderOpponentHand } from "./hand-fan.js";
 import { updateLastTrickWidget } from "./last-trick.js";
 import { renderScoreboard } from "./scoreboard.js";
 import { maybePlayWinAnimation } from "./win-animation.js";
@@ -88,15 +88,23 @@ export function renderGameUI(room) {
   const seatMap = getSeatMap();
   const completedTrickFaded = trackCompletedTrick(room);
 
+  const { penaltyPerPlayer, trumpPerPlayer, marks } = getSelectionMarks(room);
+  const marksHTML = sIdx => renderSelectionMarksHTML(marks[sIdx], penaltyPerPlayer, trumpPerPlayer);
+
+  // Rakipler: ters kartlar masada, isim kutusu kartların hemen önünde (masaya doğru) ortalı
   ["top", "left", "right"].forEach(pos => {
     const sIdx = seatMap[pos];
     const p = players[sIdx];
     const isTurn = room.status === "playing" && room.turnIndex === sIdx;
     document.getElementById(`seat-${pos}`).innerHTML = `
-      <div class="player-badge ${isTurn ? "turn" : ""} ${!p?.online ? "offline" : ""}">
-        <div><strong>${p?.name || "?"}</strong> ${!p?.online ? "(Koptu)" : ""}</div>
-        ${renderHandFan(room, sIdx)}
-        ${renderSeatExtras(room, sIdx)}
+      ${renderOpponentHand(room, sIdx, pos)}
+      <div class="seat-info">
+        ${marksHTML(sIdx)}
+        <div class="player-badge ${isTurn ? "turn" : ""} ${!p?.online ? "offline" : ""}">
+          <div><strong>${p?.name || "?"}</strong> ${!p?.online ? "(Koptu)" : ""}</div>
+          ${isHandOpen(room, sIdx) ? `<div class="open-hand-label">Açık El</div>` : ""}
+          ${renderSeatExtras(room, sIdx)}
+        </div>
       </div>
     `;
   });
@@ -105,6 +113,7 @@ export function renderGameUI(room) {
   const isMyTurn = room.status === "playing" && room.turnIndex === state.mySeatIndex;
   if (!isMyTurn) state.selectedCardId = null;
   document.getElementById("seat-bottom").innerHTML = `
+    ${marksHTML(state.mySeatIndex)}
     <div class="player-badge ${isMyTurn ? "turn my-turn-pulse" : ""}">
       <strong>${me?.name || "Sen"} (Sen)</strong>
       ${renderSeatExtras(room, state.mySeatIndex)}

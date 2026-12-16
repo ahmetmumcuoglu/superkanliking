@@ -50,3 +50,14 @@ export function getSeatPosition(seat) {
   return Object.keys(map).find(pos => map[pos] === seat);
 }
 
+
+// Klasik King takip işaretleri: ceza üçgenleri ve koz daireleri. Kullanılan haklar dolu,
+// kullanılmayanlar silik çizgili görünür.
+export function renderSelectionMarksHTML(mark, penaltyPerPlayer, trumpPerPlayer) {
+  const tri = used => `<svg class="mark mark-penalty ${used ? "used" : ""}" viewBox="0 0 12 12" aria-hidden="true"><polygon points="6,1.2 11.2,10.6 0.8,10.6"/></svg>`;
+  const dot = used => `<svg class="mark mark-trump ${used ? "used" : ""}" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.9"/></svg>`;
+  const penalties = Array.from({ length: penaltyPerPlayer }, (_, i) => tri(i < mark.penalty)).join("");
+  const trumps = Array.from({ length: trumpPerPlayer }, (_, i) => dot(i < mark.trump)).join("");
+  return `<div class="selection-marks" role="img" aria-label="Ceza ${mark.penalty}/${penaltyPerPlayer}, Koz ${mark.trump}/${trumpPerPlayer}">` +
+    `<span class="mark-group">${penalties}</span><span class="mark-group">${trumps}</span></div>`;
+}

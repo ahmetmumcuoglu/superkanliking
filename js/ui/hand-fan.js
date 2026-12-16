@@ -1,11 +1,12 @@
 // =========================================================
 // RAKİP ELLERİ
-// Diğer oyuncuların elindeki kartlar ters çevrilmiş küçük bir yelpaze olarak
-// görünür; kart sayısı bir bakışta anlaşılır. Oyuncu elini açtığında kartlar
-// soldan sağa sırayla dönerek yüzü açık hale gelir.
+// Diğer oyuncuların elindeki kartlar, kendi kartlarımızla aynı boyutta ve ters
+// çevrilmiş olarak masada durur; elde tutulur gibi yalnızca köşedeki değer
+// şeridi kadar aralıkla dizilir ve oynandıkça eksilir. Doğu ve batıdaki
+// oyuncuların kartları yan durur. Oyuncu elini açtığında kartlar sırayla döner.
 // =========================================================
 import { RANK_LABELS, SUIT_SYMBOLS, sortHand } from "../rules.js";
-import { fanCardFaceSVG } from "./card-art.js";
+import { cardFaceSVG } from "./card-art.js";
 
 const FLIP_MS = 520;      // Bir kartın dönme süresi
 const FLIP_STAGGER = 70;  // Kartlar arası gecikme
@@ -14,7 +15,12 @@ const FLIP_STAGGER = 70;  // Kartlar arası gecikme
 const flipStartedAt = new Map();
 let flipRoundKey = null;
 
-export function renderHandFan(room, seatIdx) {
+export function isHandOpen(room, seatIdx) {
+  return Boolean(room.openHands?.[seatIdx]) && room.status === "playing";
+}
+
+// pos: "top" | "left" | "right" — kartların yönü ve diziliş yönü buna göre CSS'ten gelir
+export function renderOpponentHand(room, seatIdx, pos) {
   const cards = room.hands?.[seatIdx] || [];
   if (cards.length === 0 || room.status === "waiting" || room.status === "finished") return "";
 
@@ -25,7 +31,7 @@ export function renderHandFan(room, seatIdx) {
     flipStartedAt.clear();
   }
 
-  const isOpen = Boolean(room.openHands?.[seatIdx]) && room.status === "playing";
+  const isOpen = isHandOpen(room, seatIdx);
   const shown = isOpen ? sortHand(cards) : cards;
 
   let elapsed = Infinity;
@@ -39,20 +45,18 @@ export function renderHandFan(room, seatIdx) {
 
   const items = shown.map((card, i) => {
     if (!isOpen) {
-      return `<div class="fan-card"><div class="fan-back"></div></div>`;
+      return `<div class="opp-slot"><div class="opp-rot"><div class="fan-card"><div class="fan-back"></div></div></div></div>`;
     }
     const label = `${RANK_LABELS[card.rank] || card.rank}${SUIT_SYMBOLS[card.suit]}`;
     // Negatif gecikme: yeniden çizimde animasyon kaldığı yerden devam eder
     const style = animating ? ` style="animation-delay:${Math.round(i * FLIP_STAGGER - elapsed)}ms"` : "";
-    return `<div class="fan-card open${animating ? " flipping" : ""}"${style} role="img" aria-label="${label}">
-        <div class="fan-face">${fanCardFaceSVG(card)}</div><div class="fan-back"></div>
-      </div>`;
+    return `<div class="opp-slot"><div class="opp-rot">
+        <div class="fan-card open${animating ? " flipping" : ""}"${style} role="img" aria-label="${label}">
+          <div class="fan-face">${cardFaceSVG(card)}</div><div class="fan-back"></div>
+        </div>
+      </div></div>`;
   }).join("");
 
-  const count = cards.length;
-  return `<div class="hand-fan ${isOpen ? "is-open" : ""}" ${isOpen ? "" : `role="img" aria-label="${count} kart"`}>
-      ${isOpen ? `<div class="open-hand-label">Açık El</div>` : ""}
-      <div class="fan-cards">${items}</div>
-      ${isOpen ? "" : `<span class="fan-count" aria-hidden="true">${count}</span>`}
-    </div>`;
+  const ariaLabel = isOpen ? "Açık el" : `${cards.length} kart`;
+  return `<div class="opp-hand opp-hand-${pos} ${isOpen ? "is-open" : ""}" role="group" aria-label="${ariaLabel}">${items}</div>`;
 }

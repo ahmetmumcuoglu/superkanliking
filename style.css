@@ -478,16 +478,46 @@ html, body {
   padding: 2px 5px;
 }
 
-.seat-top {
+/* Rakip koltuğu: ters kartlar + önlerinde (masaya doğru) ortalı isim kutusu.
+   Kutu kartların iç kenarına biraz biner. */
+.seat-top,
+.seat-left,
+.seat-right {
   display: flex;
   justify-content: center;
+  align-items: center;
+  z-index: 12;
+}
+
+.seat-top { flex-direction: column; }
+.seat-left { flex-direction: row; }
+.seat-right { flex-direction: row-reverse; }
+
+.seat-info {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.seat-top .opp-hand + .seat-info { margin-top: -38px; }
+.seat-left .opp-hand + .seat-info { margin-left: -34px; }
+.seat-right .opp-hand + .seat-info { margin-right: -34px; }
+
+/* Masadaki takip işaretleri isim kutusunun hemen üstünde, çerçevesiz */
+.seat-info .selection-marks,
+.seat-bottom-info .selection-marks {
+  margin: 0 0 4px;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.85));
 }
 
 .middle-row {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 128px 1fr 128px;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: minmax(0, 1fr);
   align-items: center;
   gap: 8px;
 }
@@ -502,13 +532,6 @@ html, body {
   min-height: 0;
 }
 
-.seat-left,
-.seat-right {
-  display: flex;
-  justify-content: center;
-  z-index: 12;
-}
-
 /* Orta kart atılan alan: sabit boyutta, 4 kart sınırlar içinde ortalı */
 .center-felt {
   position: relative;
@@ -516,6 +539,7 @@ html, body {
   width: 400px;
   max-width: 100%;
   height: 372px;
+  max-height: 100%;
   border-radius: 999px;
   background: rgba(5, 46, 22, 0.52);
   border: 2px solid rgba(255, 255, 255, 0.16);
@@ -892,58 +916,45 @@ html, body {
   top: 0;
 }
 
-/* Klasik King takip işaretleri: ceza üçgenleri ve koz daireleri, kullanılınca dolar */
+/* Klasik King takip işaretleri (puan tablosu ve masa): ceza üçgenleri ve koz daireleri.
+   Kullanılan hak dolu, kullanılmayan silik ama seçilebilir */
 .selection-marks {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 3px;
+  gap: 6px;
   margin-top: 5px;
+  line-height: 0;
 }
 
-.mark-penalty,
-.mark-trump {
-  width: 11px;
-  height: 11px;
+.mark-group {
+  display: flex;
+  gap: 3px;
+}
+
+.mark {
+  width: 12px;
+  height: 12px;
   flex-shrink: 0;
+  fill: none;
+  stroke: #e2e8f0;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  opacity: 0.4;
 }
 
-.mark-penalty {
-  /* Kenarlıklı boş üçgen: dış katman kenar rengi, iç katman zemin rengi */
-  background: #cbd5e1;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-  position: relative;
-}
-
-.mark-penalty::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: #1e293b;
-  clip-path: polygon(50% 24%, 82% 87%, 18% 87%);
-}
-
-.mark-penalty.used::after {
-  display: none;
+.mark.used {
+  opacity: 1;
 }
 
 .mark-penalty.used {
-  background: #f87171;
-}
-
-.mark-trump {
-  border: 1.5px solid #cbd5e1;
-  border-radius: 50%;
-  box-sizing: border-box;
-}
-
-.mark-penalty + .mark-trump {
-  margin-left: 4px;
+  fill: #f87171;
+  stroke: #f87171;
 }
 
 .mark-trump.used {
-  background: #fbbf24;
-  border-color: #fbbf24;
+  fill: #fbbf24;
+  stroke: #fbbf24;
 }
 
 #scoreboard-table tfoot td {
@@ -990,8 +1001,13 @@ html, body {
   }
 
   .middle-row {
-    grid-template-columns: 78px 1fr 78px;
+    grid-template-columns: auto 1fr auto;
+    gap: 4px;
   }
+
+  .seat-top .opp-hand + .seat-info { margin-top: -18px; }
+  .seat-left .opp-hand + .seat-info { margin-left: -20px; }
+  .seat-right .opp-hand + .seat-info { margin-right: -20px; }
 
   .middle-center-group {
     flex-direction: column;
@@ -1360,59 +1376,76 @@ html, body {
 }
 
 .open-hand-label {
-  margin-top: 6px;
+  margin-top: 2px;
   font-size: 0.68rem;
   font-weight: 700;
   color: #7dd3fc;
   text-align: center;
 }
 
-/* Rakip elleri: ters kart yelpazesi, el açılınca kartlar döner */
-.hand-fan {
-  --fan-w: 30px;
-  --fan-h: 42px;
-  --fan-step: 9px;
-  --fan-open-step: 10px;
+/* Rakip elleri: kendi kartlarımızla aynı boyutta ters kartlar, yalnızca köşedeki
+   değer şeridi (7, 8, K) kadar aralıkla dizilir. Kartın sol kenarı (değer köşesi)
+   rakibin oturduğu yöne göre döner; isim kutusu kartların masaya bakan önünde durur. */
+.opp-hand {
+  --opp-w: var(--card-w);
+  --opp-h: var(--card-h);
+  --opp-step: calc(var(--opp-w) * 0.21);
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-top: 6px;
+  flex-shrink: 0;
 }
 
-.hand-fan .open-hand-label {
-  margin: 0 0 3px;
+.opp-slot {
+  position: relative;
+  flex-shrink: 0;
+  width: var(--opp-w);
+  height: var(--opp-h);
+  perspective: 800px;
 }
 
-.fan-cards {
-  display: flex;
-  justify-content: center;
-  padding-left: calc(var(--fan-w) - var(--fan-step));
-  perspective: 600px;
+/* Yan oyuncularda kart yatay durur */
+.opp-hand-left .opp-slot,
+.opp-hand-right .opp-slot {
+  width: var(--opp-h);
+  height: var(--opp-w);
 }
+
+.opp-rot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--opp-w);
+  height: var(--opp-h);
+  transform: translate(-50%, -50%);
+}
+
+/* Karşı oyuncu: kartlar ters (180°), değer köşesi sağda; sonraki kart solda üstte */
+.opp-hand-top { flex-direction: row-reverse; }
+.opp-hand-top .opp-slot + .opp-slot { margin-right: calc(var(--opp-step) - var(--opp-w)); }
+.opp-hand-top .opp-rot { transform: translate(-50%, -50%) rotate(180deg); }
+
+/* Batı: kartın üstü masaya (sağa) bakar, değer köşesi üstte */
+.opp-hand-left { flex-direction: column; }
+.opp-hand-left .opp-slot + .opp-slot { margin-top: calc(var(--opp-step) - var(--opp-w)); }
+.opp-hand-left .opp-rot { transform: translate(-50%, -50%) rotate(90deg); }
+
+/* Doğu: kartın üstü masaya (sola) bakar, değer köşesi altta */
+.opp-hand-right { flex-direction: column-reverse; }
+.opp-hand-right .opp-slot + .opp-slot { margin-bottom: calc(var(--opp-step) - var(--opp-w)); }
+.opp-hand-right .opp-rot { transform: translate(-50%, -50%) rotate(-90deg); }
 
 .fan-card {
   position: relative;
-  width: var(--fan-w);
-  height: var(--fan-h);
-  margin-left: calc(var(--fan-step) - var(--fan-w));
-  flex-shrink: 0;
+  width: 100%;
+  height: 100%;
   transform-style: preserve-3d;
-}
-
-.hand-fan.is-open .fan-cards {
-  padding-left: calc(var(--fan-w) - var(--fan-open-step));
-}
-
-.hand-fan.is-open .fan-card {
-  margin-left: calc(var(--fan-open-step) - var(--fan-w));
 }
 
 .fan-face,
 .fan-back {
   position: absolute;
   inset: 0;
-  border-radius: 3px;
-  box-shadow: -1px 1px 3px rgba(0, 0, 0, 0.45);
+  border-radius: 6.5% / 4.6%;
+  box-shadow: 0 1px 2px rgba(20, 16, 8, 0.25), 0 4px 10px rgba(0, 0, 0, 0.28);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   overflow: hidden;
@@ -1425,13 +1458,13 @@ html, body {
 
 /* Kart arkası: fildişi kenar, lacivert zemin, altın kafes */
 .fan-back {
-  border: 2px solid var(--card-bg);
+  border: 4px solid var(--card-bg);
   background-color: #1b2238;
   background-image:
-    repeating-linear-gradient(45deg, rgba(194, 161, 90, 0.45) 0 1px, transparent 1px 5px),
-    repeating-linear-gradient(-45deg, rgba(194, 161, 90, 0.45) 0 1px, transparent 1px 5px);
+    repeating-linear-gradient(45deg, rgba(194, 161, 90, 0.45) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(-45deg, rgba(194, 161, 90, 0.45) 0 1px, transparent 1px 7px);
   outline: 1px solid rgba(194, 161, 90, 0.8);
-  outline-offset: -4px;
+  outline-offset: -7px;
 }
 
 .fan-card.open .fan-back {
@@ -1448,20 +1481,10 @@ html, body {
   to { transform: rotateY(0deg) translateY(0); }
 }
 
-.fan-count {
-  margin-top: 3px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
 @media (max-width: 600px) {
-  .hand-fan {
-    --fan-w: 22px;
-    --fan-h: 31px;
-    --fan-step: 6px;
-    --fan-open-step: 7.5px;
+  .opp-hand {
+    --opp-w: 42px;
+    --opp-h: 59px;
   }
 }
 
