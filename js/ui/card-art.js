@@ -183,3 +183,13 @@ export function standaloneCardSVG(card) {
     `<rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="6" fill="${CARD_COLORS.face}" stroke="${CARD_COLORS.edge}" stroke-width="1"/>` +
     face + `</svg>`;
 }
+
+// Rakiplerin elindeki yelpaze için yüz: kartlar üst üste bindiğinden değer ve
+// simge yalnızca görünen sol şeritte, sol üstte durur.
+export function fanCardFaceSVG(card) {
+  const ink = cardInk(card.suit);
+  const ten = card.rank === 10;
+  return `<svg class="card-art" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">` +
+    `<text x="17" y="46" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="${ten ? 34 : 42}"${ten ? ` letter-spacing="-5"` : ""} ${LINING} fill="${ink}">${cardLabel(card.rank)}</text>` +
+    pip(card.suit, 3, 54, 28, ink) + `</svg>`;
+}

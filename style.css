@@ -1287,8 +1287,108 @@ html, body {
   text-align: center;
 }
 
-.open-hand-cards {
-  margin-top: 2px;
+/* Rakip elleri: ters kart yelpazesi, el açılınca kartlar döner */
+.hand-fan {
+  --fan-w: 30px;
+  --fan-h: 42px;
+  --fan-step: 9px;
+  --fan-open-step: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.hand-fan .open-hand-label {
+  margin: 0 0 3px;
+}
+
+.fan-cards {
+  display: flex;
+  justify-content: center;
+  padding-left: calc(var(--fan-w) - var(--fan-step));
+  perspective: 600px;
+}
+
+.fan-card {
+  position: relative;
+  width: var(--fan-w);
+  height: var(--fan-h);
+  margin-left: calc(var(--fan-step) - var(--fan-w));
+  flex-shrink: 0;
+  transform-style: preserve-3d;
+}
+
+.hand-fan.is-open .fan-cards {
+  padding-left: calc(var(--fan-w) - var(--fan-open-step));
+}
+
+.hand-fan.is-open .fan-card {
+  margin-left: calc(var(--fan-open-step) - var(--fan-w));
+}
+
+.fan-face,
+.fan-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  box-shadow: -1px 1px 3px rgba(0, 0, 0, 0.45);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.fan-face {
+  background: var(--card-bg);
+  border: 1px solid var(--card-edge);
+}
+
+/* Kart arkası: fildişi kenar, lacivert zemin, altın kafes */
+.fan-back {
+  border: 2px solid var(--card-bg);
+  background-color: #1b2238;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(194, 161, 90, 0.45) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, rgba(194, 161, 90, 0.45) 0 1px, transparent 1px 5px);
+  outline: 1px solid rgba(194, 161, 90, 0.8);
+  outline-offset: -4px;
+}
+
+.fan-card.open .fan-back {
+  transform: rotateY(180deg);
+}
+
+.fan-card.flipping {
+  animation: fan-flip 520ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+@keyframes fan-flip {
+  from { transform: rotateY(-180deg) translateY(0); }
+  50% { transform: rotateY(-90deg) translateY(-6px); }
+  to { transform: rotateY(0deg) translateY(0); }
+}
+
+.fan-count {
+  margin-top: 3px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .hand-fan {
+    --fan-w: 22px;
+    --fan-h: 31px;
+    --fan-step: 6px;
+    --fan-open-step: 7.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fan-card.flipping {
+    animation: none;
+  }
 }
 
 .claim-tag {

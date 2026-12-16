@@ -6,11 +6,12 @@ import { updateClaimUI } from "../claim.js";
 import { openDraftPenaltyModal, openDraftTrumpModal } from "../draft.js";
 import { handleCardClick } from "../game.js";
 import { updateManualFinishUI } from "../manual-finish.js";
-import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, getRemainingPenaltyCards, getTotalHands, isTrumpHand, sortHand } from "../rules.js";
+import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, getRemainingPenaltyCards, getTotalHands, isTrumpHand } from "../rules.js";
 import { state } from "../state.js";
 import { flyingPenaltyIds, trackCompletedTrick } from "./animations.js";
 import { getSeatMap, renderCardHTML, renderMiniCardHTML } from "./common.js";
 import { renderGameSchedule } from "./schedule.js";
+import { renderHandFan } from "./hand-fan.js";
 import { updateLastTrickWidget } from "./last-trick.js";
 import { renderScoreboard } from "./scoreboard.js";
 import { maybePlayWinAnimation } from "./win-animation.js";
@@ -20,15 +21,6 @@ export function renderSeatExtras(room, seatIdx) {
   if (!game) return "";
 
   let html = "";
-
-  // El açan oyuncunun kartları diğer oyunculara açık gösterilir
-  if (room.openHands?.[seatIdx] && seatIdx !== state.mySeatIndex && room.status === "playing") {
-    const openCards = sortHand(room.hands?.[seatIdx] || []);
-    if (openCards.length > 0) {
-      html += `<div class="open-hand-label">Açık El</div>
-        <div class="penalty-cards open-hand-cards">${openCards.map(renderMiniCardHTML).join("")}</div>`;
-    }
-  }
 
   const rules = getGameRules(game) || {};
 
@@ -103,6 +95,7 @@ export function renderGameUI(room) {
     document.getElementById(`seat-${pos}`).innerHTML = `
       <div class="player-badge ${isTurn ? "turn" : ""} ${!p?.online ? "offline" : ""}">
         <div><strong>${p?.name || "?"}</strong> ${!p?.online ? "(Koptu)" : ""}</div>
+        ${renderHandFan(room, sIdx)}
         ${renderSeatExtras(room, sIdx)}
       </div>
     `;
