@@ -90,12 +90,16 @@ export function renderGameUI(room) {
 
   const { penaltyPerPlayer, trumpPerPlayer, marks } = getSelectionMarks(room);
   const marksHTML = sIdx => renderSelectionMarksHTML(marks[sIdx], penaltyPerPlayer, trumpPerPlayer);
+  // Sırası gelen oyuncu: oyunda kart atacak olan, seçim aşamasında seçimi yapacak olan
+  const isDrafting = room.status === "draft_penalties" || room.status === "draft_trumps";
+  const activeSeat = room.status === "playing" ? room.turnIndex
+    : isDrafting ? Number(room.selectorIndex ?? 0) : null;
 
   // Rakipler: ters kartlar masada, isim kutusu kartların hemen önünde (masaya doğru) ortalı
   ["top", "left", "right"].forEach(pos => {
     const sIdx = seatMap[pos];
     const p = players[sIdx];
-    const isTurn = room.status === "playing" && room.turnIndex === sIdx;
+    const isTurn = activeSeat === sIdx;
     document.getElementById(`seat-${pos}`).innerHTML = `
       ${renderOpponentHand(room, sIdx, pos)}
       <div class="seat-info">
@@ -114,7 +118,7 @@ export function renderGameUI(room) {
   if (!isMyTurn) state.selectedCardId = null;
   document.getElementById("seat-bottom").innerHTML = `
     ${marksHTML(state.mySeatIndex)}
-    <div class="player-badge ${isMyTurn ? "turn my-turn-pulse" : ""}">
+    <div class="player-badge ${activeSeat === state.mySeatIndex ? "turn my-turn-pulse" : ""}">
       <strong>${me?.name || "Sen"} (Sen)</strong>
       ${renderSeatExtras(room, state.mySeatIndex)}
     </div>
