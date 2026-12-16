@@ -4,7 +4,8 @@
 // fırlar, yerçekimiyle düşüp alt kenardan sekerek ekrandan çıkar. Tuval hiç
 // temizlenmediği için her kart arkasında kendi izini bırakır.
 // =========================================================
-import { RANK_LABELS, SUIT_SYMBOLS, SUITS, getTotalScoreboardPoints } from "../rules.js";
+import { SUITS, getTotalScoreboardPoints } from "../rules.js";
+import { standaloneCardSVG } from "./card-art.js";
 
 const PLAYED_KEY_PREFIX = "king.winAnimationPlayed.";
 const LAUNCH_EVERY_MS = 170;   // Yeni kartın fırlama aralığı
@@ -54,7 +55,7 @@ export function playWinAnimation(room) {
   const width = window.innerWidth;
   const height = window.innerHeight;
   const cardW = Math.round(Math.min(88, Math.max(52, width / 9)));
-  const cardH = Math.round(cardW * 124 / 88);
+  const cardH = Math.round(cardW * 1.4);
 
   const state = {
     overlay, ctx, width, height, cardW, cardH,
@@ -160,54 +161,18 @@ function launchCard(st) {
   });
 }
 
-// Her kartı bir kez küçük bir tuvale çizer; animasyonda bu görüntüler kopyalanır
+// Her kartı bir kez küçük bir tuvale çizer; animasyonda bu görüntüler kopyalanır.
+// Çizim oyundaki kartla aynı SVG'den gelir; resim yüklenince tuvale aktarılır.
 function buildCardSprites(w, h, dpr) {
-  const styles = getComputedStyle(document.documentElement);
-  const red = styles.getPropertyValue("--card-red").trim() || "#dc2626";
-  const black = styles.getPropertyValue("--card-black").trim() || "#0f172a";
-  const bg = styles.getPropertyValue("--card-bg").trim() || "#ffffff";
-  const font = getComputedStyle(document.body).fontFamily || "sans-serif";
-
   const sprites = {};
   for (const suit of SUITS) {
     for (let rank = 2; rank <= 14; rank++) {
       const c = document.createElement("canvas");
       c.width = Math.round(w * dpr);
       c.height = Math.round(h * dpr);
-      const g = c.getContext("2d");
-      g.scale(dpr, dpr);
-
-      const r = Math.round(w * 0.11);
-      g.fillStyle = bg;
-      g.strokeStyle = "#94a3b8";
-      g.lineWidth = 1;
-      g.beginPath();
-      g.roundRect(0.5, 0.5, w - 1, h - 1, r);
-      g.fill();
-      g.stroke();
-
-      const color = suit === "H" || suit === "D" ? red : black;
-      const label = RANK_LABELS[rank] || String(rank);
-      const symbol = SUIT_SYMBOLS[suit];
-      const isCourt = rank >= 11 && rank <= 13;
-      g.fillStyle = color;
-      g.textBaseline = "top";
-
-      const corner = Math.round(w * 0.17);
-      g.font = `800 ${corner}px ${font}`;
-      g.textAlign = "left";
-      g.fillText(label + symbol, w * 0.08, h * 0.05);
-      g.save();
-      g.translate(w, h);
-      g.rotate(Math.PI);
-      g.fillText(label + symbol, w * 0.08, h * 0.05);
-      g.restore();
-
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      g.font = `800 ${Math.round(w * (isCourt ? 0.5 : 0.42))}px ${font}`;
-      g.fillText(isCourt ? label : symbol, w / 2, h / 2);
-
+      const img = new Image();
+      img.onload = () => c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(standaloneCardSVG({ suit, rank }));
       sprites[`${suit}_${rank}`] = c;
     }
   }

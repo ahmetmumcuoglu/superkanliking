@@ -12,9 +12,13 @@
   --accent: #f59e0b;
   --accent-hover: #d97706;
   --danger: #ef4444;
-  --card-bg: #ffffff;
-  --card-red: #dc2626;
-  --card-black: #0f172a;
+  --card-bg: #FBF8F1;
+  --card-edge: #E2D8C3;
+  --card-red: #A8142E;
+  --card-black: #15171C;
+  /* Elde, masada ve Son El penceresinde aynı kart boyutu (oran 5:7) */
+  --card-w: 88px;
+  --card-h: 123px;
 }
 
 * {
@@ -410,19 +414,20 @@ html, body {
 .center-felt {
   position: relative;
   overflow: hidden;
-  width: 380px;
+  width: 400px;
   max-width: 100%;
-  height: 336px;
+  height: 372px;
   border-radius: 999px;
   background: rgba(5, 46, 22, 0.52);
   border: 2px solid rgba(255, 255, 255, 0.16);
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  grid-template-rows: 1fr 1fr 1fr;
+  grid-template-rows: auto 1fr auto;
+  /* Yan kartlar üç satırı da kaplar: masanın tam ortasında dururlar */
   grid-template-areas:
-    ".     top    ."
+    "left  top    right"
     "left  .      right"
-    ".     bottom .";
+    "left  bottom right";
   align-items: center;
   justify-items: center;
   padding: 12px 18px;
@@ -450,30 +455,16 @@ html, body {
 }
 
 .trick-slot {
-  width: 82px;
-  height: 114px;
+  width: var(--card-w);
+  height: var(--card-h);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .center-felt .card {
-  width: 82px;
-  height: 114px;
-  padding: 5px 6px;
-  border-radius: 9px;
-}
-
-.center-felt .card-corner {
-  font-size: 0.88rem;
-}
-
-.center-felt .card-center {
-  font-size: 1.75rem;
-}
-
-.center-felt .card.court-card .card-center {
-  font-size: 2.25rem;
+  width: var(--card-w);
+  height: var(--card-h);
 }
 
 /* Son el: koyu yeşil alanı küçültmeden sağ yanında durur */
@@ -595,68 +586,35 @@ html, body {
   overflow-x: auto;
 }
 
+/* Kart yüzü js/ui/card-art.js içindeki SVG'dir; boyutu yalnızca CSS belirler */
 .card {
   position: relative;
   width: 66px;
   height: 92px;
-  border-radius: 9px;
+  border-radius: 6.5% / 4.6%;
   background: var(--card-bg);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 5px 6px;
+  border: 1px solid var(--card-edge);
+  box-shadow: 0 1px 2px rgba(20, 16, 8, 0.25), 0 6px 14px rgba(0, 0, 0, 0.28);
+  padding: 0;
+  overflow: hidden;
   cursor: pointer;
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
-  border: 1px solid #cbd5e1;
   flex-shrink: 0;
 }
 
-.card.red {
-  color: var(--card-red);
-}
-
-.card.black {
-  color: var(--card-black);
-}
-
-.card-corner {
-  font-size: 0.82rem;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.card-center {
-  font-size: 1.55rem;
-  line-height: 1;
-  text-align: center;
-}
-
-.card.court-card .card-center {
-  color: #1e3a8a;
-  font-size: 2.05rem;
-  font-weight: 900;
-  line-height: 1;
+.card-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
 }
 
 .my-hand .card {
-  width: 88px;
-  height: 124px;
+  width: var(--card-w);
+  height: var(--card-h);
   margin-left: -18px;
-  padding: 6px 7px;
-  border-radius: 10px;
-}
-
-.my-hand .card .card-corner {
-  font-size: 0.92rem;
-}
-
-.my-hand .card .card-center {
-  font-size: 1.85rem;
-}
-
-.my-hand .card.court-card .card-center {
-  font-size: 2.45rem;
 }
 
 .my-hand .card:first-child {
@@ -886,22 +844,9 @@ html, body {
     height: 76px;
   }
 
-  .center-felt .card,
-  .trick-slot {
-    width: 62px;
-    height: 86px;
-  }
-
-  .center-felt .card-corner {
-    font-size: 0.74rem;
-  }
-
-  .center-felt .card-center {
-    font-size: 1.35rem;
-  }
-
-  .center-felt .card.court-card .card-center {
-    font-size: 1.75rem;
+  :root {
+    --card-w: 72px;
+    --card-h: 101px;
   }
 
   .my-hand {
@@ -910,21 +855,7 @@ html, body {
   }
 
   .my-hand .card {
-    width: 72px;
-    height: 102px;
     margin-left: -20px;
-  }
-
-  .my-hand .card .card-corner {
-    font-size: 0.8rem;
-  }
-
-  .my-hand .card .card-center {
-    font-size: 1.55rem;
-  }
-
-  .my-hand .card.court-card .card-center {
-    font-size: 2.05rem;
   }
 
   .modal-options {
@@ -940,9 +871,9 @@ html, body {
   }
 
    .center-felt {
-    width: 268px;
-    height: 252px;
-    padding: 10px 10px 18px;
+    width: 280px;
+    height: 264px;
+    padding: 10px 14px;
   }
 
   .slot-bottom {
@@ -963,7 +894,6 @@ html, body {
   z-index: 6;
   opacity: 1 !important;
   background: var(--card-bg) !important;
-  background-color: #ffffff !important;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -1039,23 +969,9 @@ html, body {
 
 /* Normal (eldeki) kart büyüklüğü */
 .last-trick-popover .card {
-  width: 88px;
-  height: 124px;
-  padding: 6px 7px;
-  border-radius: 10px;
+  width: var(--card-w);
+  height: var(--card-h);
   cursor: default;
-}
-
-.last-trick-popover .card-corner {
-  font-size: 0.92rem;
-}
-
-.last-trick-popover .card-center {
-  font-size: 1.85rem;
-}
-
-.last-trick-popover .card.court-card .card-center {
-  font-size: 2.45rem;
 }
 
 .last-trick-item.winner .card {
@@ -1084,22 +1000,6 @@ html, body {
     font-size: 0.78rem;
   }
 
-  .last-trick-popover .card {
-    width: 72px;
-    height: 102px;
-  }
-
-  .last-trick-popover .card-corner {
-    font-size: 0.8rem;
-  }
-
-  .last-trick-popover .card-center {
-    font-size: 1.55rem;
-  }
-
-  .last-trick-popover .card.court-card .card-center {
-    font-size: 2.05rem;
-  }
 
   .last-trick-name {
     max-width: 72px;
@@ -1146,42 +1046,21 @@ html, body {
   justify-content: center;
   row-gap: 4px;
   margin-top: 6px;
-  padding-left: 14px; /* kartlar üst üste bindiği için, satır başında hizalama */
+  padding-left: 10px; /* kartlar üst üste bindiği için, satır başında hizalama */
   max-width: 190px;
 }
 
 .mini-card {
-  width: 34px;
-  height: 48px;
-  margin-left: -14px;
-  padding: 2px 3px;
-  border-radius: 5px;
-  border: 1px solid #cbd5e1;
+  position: relative;
+  width: 26px;
+  height: 36px;
+  margin-left: -10px;
+  border-radius: 3px;
+  border: 1px solid var(--card-edge);
   background: var(--card-bg);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.mini-card.red {
-  color: var(--card-red);
-}
-
-.mini-card.black {
-  color: var(--card-black);
-}
-
-.mini-card-corner {
-  font-size: 0.66rem;
-}
-
-.mini-card-center {
-  font-size: 1.05rem;
-  text-align: center;
-  padding-bottom: 3px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
 /* Son El penceresi: kartlar masadaki gibi yön düzeninde */
@@ -1200,22 +1079,14 @@ html, body {
 
 @media (max-width: 600px) {
   .mini-card {
-    width: 28px;
-    height: 40px;
-    margin-left: -12px;
+    width: 22px;
+    height: 31px;
+    margin-left: -9px;
   }
 
   .penalty-cards {
-    padding-left: 12px;
+    padding-left: 9px;
     max-width: 120px;
-  }
-
-  .mini-card-corner {
-    font-size: 0.58rem;
-  }
-
-  .mini-card-center {
-    font-size: 0.9rem;
   }
 
   .last-trick-compass {
@@ -1270,20 +1141,7 @@ html, body {
   width: 56px;
   height: 78px;
   margin-left: -22px;
-  padding: 4px 5px;
   cursor: default;
-}
-
-.claim-cards .card-corner {
-  font-size: 0.72rem;
-}
-
-.claim-cards .card-center {
-  font-size: 1.25rem;
-}
-
-.claim-cards .card.court-card .card-center {
-  font-size: 1.6rem;
 }
 
 .claim-votes {
@@ -1354,18 +1212,6 @@ html, body {
     width: 44px;
     height: 62px;
     margin-left: -26px;
-  }
-
-  .claim-cards .card-corner {
-    font-size: 0.62rem;
-  }
-
-  .claim-cards .card-center {
-    font-size: 1rem;
-  }
-
-  .claim-cards .card.court-card .card-center {
-    font-size: 1.25rem;
   }
 }
 

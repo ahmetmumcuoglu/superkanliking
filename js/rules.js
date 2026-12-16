@@ -9,7 +9,7 @@
 // KART SABİTLERİ
 // ---------------------------------------------------------
 export const SUITS = ["S", "H", "D", "C"]; // Maça, Kupa, Karo, Sinek
-export const SUIT_SYMBOLS = { S: "♠", H: "♥", D: "♦", C: "☘" };
+export const SUIT_SYMBOLS = { S: "♠", H: "♥", D: "♦", C: "♣" };
 export const SUIT_NAMES = { S: "Maça", H: "Kupa", D: "Karo", C: "Sinek" };
 export const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; // 11:J, 12:Q, 13:K, 14:A
 export const RANK_LABELS = { 11: "J", 12: "Q", 13: "K", 14: "A" };
@@ -107,7 +107,7 @@ export const TRUMP_GAMES = {
   trump_S: { id: "trump_S", label: "Koz Maça ♠", suit: "S" },
   trump_H: { id: "trump_H", label: "Koz Kupa ♥", suit: "H" },
   trump_D: { id: "trump_D", label: "Koz Karo ♦", suit: "D" },
-  trump_C: { id: "trump_C", label: "Koz Sinek ☘", suit: "C" }
+  trump_C: { id: "trump_C", label: "Koz Sinek ♣", suit: "C" }
 };
 
 export const TRUMP_RULES = {
