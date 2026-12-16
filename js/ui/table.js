@@ -10,6 +10,7 @@ import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, ge
 import { state } from "../state.js";
 import { flyingPenaltyIds, trackCompletedTrick } from "./animations.js";
 import { getSeatMap, renderCardHTML, renderMiniCardHTML } from "./common.js";
+import { renderGameSchedule } from "./schedule.js";
 import { updateLastTrickWidget } from "./last-trick.js";
 import { renderScoreboard } from "./scoreboard.js";
 import { maybePlayWinAnimation } from "./win-animation.js";
@@ -90,12 +91,7 @@ export function renderGameUI(room) {
   document.getElementById("hud-mode").textContent = mode.label;
   document.getElementById("hud-hand-no").textContent = `${Math.min(room.handNumber, totalHands)}/${totalHands}`;
 
-  const activeGameText = room.currentGame
-    ? `${room.currentGame.label} (${players[room.currentGame.selectorIndex]?.name || ""})`
-    : "Seçim Aşaması";
-  document.getElementById("hud-current-game").textContent = activeGameText;
-
-  renderSequenceTracker(room);
+  renderGameSchedule(room);
 
   const seatMap = getSeatMap();
   const completedTrickFaded = trackCompletedTrick(room);
@@ -179,34 +175,6 @@ export function renderGameUI(room) {
   updateManualFinishUI(room);
   updateClaimUI(room);
   updateLastTrickWidget(room);
-}
-
-export function renderSequenceTracker(room) {
-  const tracker = document.getElementById("sequence-tracker");
-  const players = room.players || {};
-
-  const mode = getMode(room);
-  if (!isTrumpHand(mode, room.handNumber) && room.plannedPenalties?.length) {
-    tracker.classList.remove("hidden");
-    tracker.innerHTML = room.plannedPenalties.map((item, idx) => {
-      const handNo = idx + 1;
-      const cls = handNo < room.handNumber ? "done" : handNo === room.handNumber ? "current" : "";
-      return `<span class="seq-item ${cls}">${handNo}. ${item.label} (${players[item.selectorIndex]?.name})</span>`;
-    }).join("");
-    return;
-  }
-
-  if (isTrumpHand(mode, room.handNumber) && room.plannedTrumps?.length) {
-    tracker.classList.remove("hidden");
-    tracker.innerHTML = room.plannedTrumps.map((item, idx) => {
-      const handNo = getFirstTrumpHand(mode) + idx;
-      const cls = handNo < room.handNumber ? "done" : handNo === room.handNumber ? "current" : "";
-      return `<span class="seq-item ${cls}">${idx + 1}. ${item.label} (${players[item.selectorIndex]?.name})</span>`;
-    }).join("");
-    return;
-  }
-
-  tracker.classList.add("hidden");
 }
 
 export function updateBannerAndModals(room) {

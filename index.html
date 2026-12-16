@@ -64,7 +64,13 @@
         <span class="pill">Oda: <strong id="hud-room-code"></strong></span>
         <span class="pill" id="hud-mode"></span>
         <span class="pill">El: <strong id="hud-hand-no">1/20</strong></span>
-        <span class="pill active-game-pill" id="hud-current-game">Oyun Seçiliyor...</span>
+        <div class="game-schedule">
+          <button type="button" id="hud-current-game" class="pill active-game-pill" aria-haspopup="true" aria-expanded="false" aria-controls="game-schedule-popover" disabled>
+            <span class="hud-game-text">Seçim Aşaması</span>
+            <svg class="hud-caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5L5 6.5L8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div id="game-schedule-popover" class="game-schedule-popover hidden" role="region" aria-label="Oyun sırası"></div>
+        </div>
       </div>
       <div class="top-right">
         <button id="btn-open-claim" class="btn small claim-btn hidden">Eli Aç</button>
@@ -72,9 +78,6 @@
         <button id="btn-open-scoreboard" class="btn small">Puan Tablosu</button>
       </div>
     </header>
-
-    <!-- Sabit Sıralı Oyun Listesi (Süper Kanlı) -->
-    <div id="sequence-tracker" class="sequence-tracker hidden"></div>
 
     <!-- Durum / Sıra Mesajı -->
     <div id="status-banner" class="status-banner">Oyun hazırlanıyor...</div>

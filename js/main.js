@@ -7,9 +7,11 @@ import { initClaim } from "./claim.js";
 import { initManualFinish } from "./manual-finish.js";
 import { initLastTrickWidget } from "./ui/last-trick.js";
 import { initScoreboard } from "./ui/scoreboard.js";
+import { initGameSchedule } from "./ui/schedule.js";
 
 initLobby();
 initClaim();
 initManualFinish();
 initLastTrickWidget();
 initScoreboard();
+initGameSchedule();
