@@ -15,7 +15,9 @@ export const CARD_COLORS = {
   panel: "#F5EEDF"
 };
 
-const FONT = "'Playfair Display', Georgia, 'Times New Roman', serif";
+// Georgia eski usul (aşağı sarkan) rakam kullandığı için yedek olarak Times tercih edildi
+const FONT = "'Playfair Display', 'Times New Roman', Times, serif";
+const LINING = `style="font-variant-numeric: lining-nums"`;
 const W = 100;
 const H = 140;
 
@@ -42,6 +44,11 @@ const PIP_LAYOUTS = {
 };
 
 const LABELS = { 11: "J", 12: "Q", 13: "K", 14: "A" };
+
+// Dış simge sütunları büyük köşe rakamına değmesin diye biraz içeride
+function pipColumn(x) {
+  return x === 0.3 ? 0.33 : x === 0.7 ? 0.67 : x;
+}
 
 export function cardInk(suit) {
   return suit === "H" || suit === "D" ? CARD_COLORS.red : CARD_COLORS.black;
@@ -123,11 +130,17 @@ function faceArt(rank, suit, ink) {
   return `<svg x="${FRAME.x}" y="${FRAME.y}" width="${FRAME.w}" height="${FRAME.h}" viewBox="0 0 100 162">${inner.replace(/INK/g, ink)}</svg>`;
 }
 
+// Köşe: sayılı kartlarda ve As'ta klasik kartlardaki gibi büyük rakam;
+// J/Q/K'de harf, çerçevenin dışındaki dar kenara sığacak boyutta kalır.
 function cornerIndex(rank, suit, ink) {
   const label = cardLabel(rank);
+  if (rank >= 11 && rank <= 13) {
+    return `<text x="8" y="14.5" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="13" fill="${ink}">${label}</text>` +
+      pip(suit, 4, 17.5, 8, ink);
+  }
   const ten = rank === 10;
-  const text = `<text x="8" y="14.5" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="${ten ? 11.5 : 13}"${ten ? ` letter-spacing="-0.8"` : ""} fill="${ink}">${label}</text>`;
-  return text + pip(suit, 4, 17.5, 8, ink);
+  const text = `<text x="${ten ? 10.5 : 10}" y="21" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="${ten ? 18 : 21}"${ten ? ` letter-spacing="-1.4"` : ""} ${LINING} fill="${ink}">${label}</text>`;
+  return text + pip(suit, 4.5, 24.5, 11, ink);
 }
 
 // Kartın yüzü (arka plan ve kenar CSS'ten gelir)
@@ -140,7 +153,7 @@ export function cardFaceSVG(card) {
   if (rank <= 10) {
     const size = 17;
     body = PIP_LAYOUTS[rank].map(([x, y]) =>
-      pip(suit, x * W - size / 2, y * H - size / 2, size, ink, y > 0.5)).join("");
+      pip(suit, pipColumn(x) * W - size / 2, y * H - size / 2, size, ink, y > 0.5)).join("");
   } else if (rank === 14) {
     body = `<circle cx="50" cy="70" r="30.5" fill="none" stroke="${G}" stroke-width="0.9"/>` +
       pip(suit, 29, 49, 42, ink);
@@ -157,7 +170,7 @@ export function miniCardFaceSVG(card) {
   const ink = cardInk(card.suit);
   const ten = card.rank === 10;
   return `<svg class="card-art" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">` +
-    `<text x="50" y="66" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="${ten ? 42 : 56}"${ten ? ` letter-spacing="-7"` : ""} fill="${ink}">${cardLabel(card.rank)}</text>` +
+    `<text x="50" y="66" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="${ten ? 42 : 56}"${ten ? ` letter-spacing="-7"` : ""} ${LINING} fill="${ink}">${cardLabel(card.rank)}</text>` +
     pip(card.suit, 29, 76, 42, ink) + `</svg>`;
 }
 
