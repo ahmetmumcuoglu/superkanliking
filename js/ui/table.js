@@ -6,10 +6,10 @@ import { updateClaimUI } from "../claim.js";
 import { openDraftPenaltyModal, openDraftTrumpModal } from "../draft.js";
 import { handleCardClick } from "../game.js";
 import { updateManualFinishUI } from "../manual-finish.js";
-import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, getPlayableCardIds, getRemainingPenaltyCards, getSelectionMarks, getTotalHands, isTrumpHand } from "../rules.js";
+import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, getPlayableCardIds, getRemainingPenaltyCards, getTotalHands, isTrumpHand } from "../rules.js";
 import { state } from "../state.js";
 import { flyingPenaltyIds, trackCompletedTrick } from "./animations.js";
-import { getSeatMap, renderCardHTML, renderMiniCardHTML, renderSelectionMarksHTML } from "./common.js";
+import { getSeatMap, renderCardHTML } from "./common.js";
 import { renderGameSchedule } from "./schedule.js";
 import { isHandOpen, renderOpponentHand } from "./hand-fan.js";
 import { updateLastTrickWidget } from "./last-trick.js";
@@ -38,15 +38,33 @@ export function renderSeatExtras(room, seatIdx) {
     }
   }
 
-  if (rules.trackPenaltyCards) {
-    // Oyuncuya doğru uçmakta olan kartlar, animasyon bitene kadar gösterilmez
-    const cards = (room.handPenaltyCards?.[seatIdx] || []).filter(c => !flyingPenaltyIds.has(c.id));
-    if (cards.length > 0) {
-      html += `<div class="penalty-cards">${cards.map(renderMiniCardHTML).join("")}</div>`;
+  return html;
+}
+
+// Oyuncunun kartlarının hemen önündeki alan: ceza oyunlarında aldığı ceza kartları (açık),
+// koz oyunlarında aldığı eller (4 kartlık desteler, sırayla düz/yatay, sayılabilir şekilde)
+export function renderTakenPile(room, seatIdx) {
+  const game = room.currentGame;
+  const rules = getGameRules(game) || {};
+  let content = "";
+  let kind = "";
+
+  if (room.status === "playing" || room.status === "round_summary") {
+    if (game?.isTrump) {
+      const count = room.tricksWon?.[seatIdx] ?? 0;
+      kind = "tricks";
+      content = Array.from({ length: count }, (_, k) =>
+        `<div class="trick-stack ${k % 2 ? "cross" : ""}" style="--k:${k}"></div>`).join("");
+      return `<div class="taken-pile taken-tricks" style="--n:${count}" role="img" aria-label="Alınan el: ${count}">${content}</div>`;
+    }
+    if (rules.trackPenaltyCards) {
+      // Oyuncuya doğru uçmakta olan kartlar, animasyon bitene kadar gösterilmez
+      const cards = (room.handPenaltyCards?.[seatIdx] || []).filter(c => !flyingPenaltyIds.has(c.id));
+      kind = "penalties";
+      content = cards.map(c => renderCardHTML(c, false, false, false, "pile-card")).join("");
     }
   }
-
-  return html;
+  return `<div class="taken-pile ${kind ? `taken-${kind}` : ""}">${content}</div>`;
 }
 
 export function renderRemainingPenaltiesBar(room) {
@@ -88,22 +106,21 @@ export function renderGameUI(room) {
   const seatMap = getSeatMap();
   const completedTrickFaded = trackCompletedTrick(room);
 
-  const { penaltyPerPlayer, trumpPerPlayer, marks } = getSelectionMarks(room);
-  const marksHTML = sIdx => renderSelectionMarksHTML(marks[sIdx], penaltyPerPlayer, trumpPerPlayer);
   // Sırası gelen oyuncu: oyunda kart atacak olan, seçim aşamasında seçimi yapacak olan
   const isDrafting = room.status === "draft_penalties" || room.status === "draft_trumps";
   const activeSeat = room.status === "playing" ? room.turnIndex
     : isDrafting ? Number(room.selectorIndex ?? 0) : null;
 
-  // Rakipler: ters kartlar masada, isim kutusu kartların hemen önünde (masaya doğru) ortalı
+  // Rakipler: ters kartlar masada; kartların hemen önünde aldıkları kartlar, isim kutusu
+  // ise bunun yanında saat yönünde kaydırılmış (kuzey → doğuya, batı → kuzeye, doğu → güneye)
   ["top", "left", "right"].forEach(pos => {
     const sIdx = seatMap[pos];
     const p = players[sIdx];
     const isTurn = activeSeat === sIdx;
     document.getElementById(`seat-${pos}`).innerHTML = `
       ${renderOpponentHand(room, sIdx, pos)}
-      <div class="seat-info">
-        ${marksHTML(sIdx)}
+      <div class="seat-front seat-front-${pos}">
+        ${renderTakenPile(room, sIdx)}
         <div class="player-badge ${isTurn ? "turn" : ""} ${!p?.online ? "offline" : ""}">
           <div><strong>${p?.name || "?"}</strong> ${!p?.online ? "(Koptu)" : ""}</div>
           ${isHandOpen(room, sIdx) ? `<div class="open-hand-label">Açık El</div>` : ""}
@@ -113,14 +130,17 @@ export function renderGameUI(room) {
     `;
   });
 
+  // Ben: aldığım kartlar elimin hemen önünde ortada, isim kutum batıya kaydırılmış
   const me = players[state.mySeatIndex];
   const isMyTurn = room.status === "playing" && room.turnIndex === state.mySeatIndex;
   if (!isMyTurn) state.selectedCardId = null;
   document.getElementById("seat-bottom").innerHTML = `
-    ${marksHTML(state.mySeatIndex)}
-    <div class="player-badge ${activeSeat === state.mySeatIndex ? "turn my-turn-pulse" : ""}">
-      <strong>${me?.name || "Sen"} (Sen)</strong>
-      ${renderSeatExtras(room, state.mySeatIndex)}
+    <div class="seat-front seat-front-bottom">
+      ${renderTakenPile(room, state.mySeatIndex)}
+      <div class="player-badge ${activeSeat === state.mySeatIndex ? "turn my-turn-pulse" : ""}">
+        <strong>${me?.name || "Sen"} (Sen)</strong>
+        ${renderSeatExtras(room, state.mySeatIndex)}
+      </div>
     </div>
   `;
 

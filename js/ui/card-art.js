@@ -167,15 +167,6 @@ export function cardFaceSVG(card) {
     corner + body + `<g transform="rotate(180 50 70)">${corner}</g></svg>`;
 }
 
-// Ceza kartları için küçük kart: ortada değer ve simge
-export function miniCardFaceSVG(card) {
-  const ink = cardInk(card.suit);
-  const ten = card.rank === 10;
-  return `<svg class="card-art" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">` +
-    `<text x="50" y="66" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="${ten ? 42 : 56}"${ten ? ` letter-spacing="-7"` : ""} ${LINING} fill="${ink}">${cardLabel(card.rank)}</text>` +
-    pip(card.suit, 29, 76, 42, ink) + `</svg>`;
-}
-
 // Bitiş animasyonu için kenarı ve zemini dahil tam kart (resim olarak kullanılır)
 export function standaloneCardSVG(card) {
   const face = cardFaceSVG(card).replace(/^<svg class="card-art"/, `<svg x="0" y="0" width="${W}" height="${H}"`);

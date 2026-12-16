@@ -19,6 +19,9 @@
   /* Elde, masada ve Son El penceresinde aynı kart boyutu (oran 5:7) */
   --card-w: 88px;
   --card-h: 123px;
+  /* Rakip elleri ve alınan kartlar: kendi kartlarımızın 3/5'i */
+  --small-w: calc(var(--card-w) * 0.6);
+  --small-h: calc(var(--card-h) * 0.6);
 }
 
 * {
@@ -483,43 +486,98 @@ html, body {
 .seat-left { flex-direction: row; }
 .seat-right { flex-direction: row-reverse; }
 
-.seat-info {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.seat-top .opp-hand + .seat-info { margin-top: -38px; }
-.seat-left .opp-hand + .seat-info { margin-left: -34px; }
-.seat-right .opp-hand + .seat-info { margin-right: -34px; }
-
-/* Masadaki takip işaretleri isim kutusunun hemen üstünde, çerçevesiz */
-.seat-info .selection-marks,
-.seat-bottom-info .selection-marks {
-  margin: 0 0 4px;
-  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.85));
-}
-
-.middle-row {
-  flex: 1;
-  min-height: 0;
+/* Kartların önü: ortada alınan kartlar, isim kutusu saat yönünde kaydırılmış yanında */
+.seat-front {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-rows: minmax(0, 1fr);
   align-items: center;
+  justify-items: center;
   gap: 8px;
 }
 
-.middle-center-group {
+.seat-top .seat-front,
+.seat-bottom-info .seat-front {
+  width: 100%;
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.seat-left .seat-front,
+.seat-right .seat-front {
+  align-self: stretch;
+  grid-template-rows: 1fr auto 1fr;
+}
+
+.seat-front-top .taken-pile    { grid-area: 1 / 2; }
+.seat-front-top .player-badge  { grid-area: 1 / 3; justify-self: start; }   /* kuzey → doğuya */
+.seat-front-bottom .taken-pile   { grid-area: 1 / 2; }
+.seat-front-bottom .player-badge { grid-area: 1 / 1; justify-self: end; }   /* güney → batıya */
+.seat-front-left .taken-pile   { grid-area: 2 / 1; }
+.seat-front-left .player-badge { grid-area: 1 / 1; align-self: end; }       /* batı → kuzeye */
+.seat-front-right .taken-pile   { grid-area: 2 / 1; }
+.seat-front-right .player-badge { grid-area: 3 / 1; align-self: start; }    /* doğu → güneye */
+
+/* Alınan kartlar alanı: boşken de yer tutar, isim kutuları yerinden oynamaz */
+.taken-pile {
   position: relative;
   display: flex;
-  align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
+  align-items: center;
+  min-width: var(--small-w);
+  min-height: var(--small-h);
+}
+
+/* Ceza kartları: açık, 3/5 boyutta, değer köşesi görünecek kadar üst üste */
+.taken-pile .pile-card {
+  width: var(--small-w);
+  height: var(--small-h);
+  cursor: default;
+  box-shadow: 0 1px 2px rgba(20, 16, 8, 0.25), 0 3px 8px rgba(0, 0, 0, 0.28);
+}
+
+.taken-pile .pile-card + .pile-card {
+  margin-left: calc(var(--small-w) * -0.62);
+}
+
+/* Yan oyuncularda ceza kartları dikey dizilir, sütun dar kalır */
+.seat-front-left .taken-penalties,
+.seat-front-right .taken-penalties {
+  flex-direction: column;
+}
+
+.seat-front-left .taken-pile .pile-card + .pile-card,
+.seat-front-right .taken-pile .pile-card + .pile-card {
+  margin-left: 0;
+  margin-top: calc(var(--small-h) * -0.72);
+}
+
+/* Koz elleri: her el 4 kartlık ters bir deste; desteler sırayla düz ve yatay,
+   her biri bir öncekinden biraz yukarıda durur, böylece sayılabilir */
+.taken-tricks {
+  --lift: 5px;
+  --shift: 2px;
+  width: calc(var(--small-h) + var(--n) * var(--shift) + 6px);
+  height: calc(var(--small-h) + var(--n) * var(--lift) + 6px);
+}
+
+.trick-stack {
+  position: absolute;
+  left: calc(3px + var(--small-h) / 2 + var(--k) * var(--shift));
+  top: calc(100% - 3px - var(--small-h) / 2 - var(--k) * var(--lift));
+  width: var(--small-w);
+  height: var(--small-h);
+  transform: translate(-50%, -50%);
+  border-radius: 6.5% / 4.6%;
+  border: 1px solid var(--card-edge);
+  background: var(--card-bg) url("card-back.svg") center / 100% 100% no-repeat;
+  /* Destenin 4 kart kalınlığı */
+  box-shadow:
+    1px 1px 0 var(--card-edge),
+    2px 2px 0 var(--card-bg),
+    3px 3px 0 var(--card-edge),
+    3px 4px 6px rgba(0, 0, 0, 0.35);
+}
+
+.trick-stack.cross {
+  transform: translate(-50%, -50%) rotate(90deg);
 }
 
 /* Orta kart atılan alan: sabit boyutta, 4 kart sınırlar içinde ortalı */
@@ -995,21 +1053,6 @@ html, body {
     gap: 4px;
   }
 
-  .seat-top .opp-hand + .seat-info { margin-top: -18px; }
-  .seat-left .opp-hand + .seat-info { margin-left: -20px; }
-  .seat-right .opp-hand + .seat-info { margin-right: -20px; }
-
-  .middle-center-group {
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .center-felt {
-    width: 268px;
-    height: 236px;
-    padding: 8px 10px;
-  }
-
   .player-badge {
     padding: 5px 7px;
     font-size: 0.82rem;
@@ -1224,30 +1267,6 @@ html, body {
   100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); transform: scale(1); }
 }
 
-/* Oyuncu kutusundaki ceza kartları: tam kart şeklinde, normal kartlardan küçük */
-.penalty-cards {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  row-gap: 4px;
-  margin-top: 6px;
-  padding-left: 10px; /* kartlar üst üste bindiği için, satır başında hizalama */
-  max-width: 190px;
-}
-
-.mini-card {
-  position: relative;
-  width: 26px;
-  height: 36px;
-  margin-left: -10px;
-  border-radius: 3px;
-  border: 1px solid var(--card-edge);
-  background: var(--card-bg);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
 /* Son El penceresi: kartlar masadaki gibi yön düzeninde */
 .last-trick-compass {
   display: grid;
@@ -1263,17 +1282,6 @@ html, body {
 .last-trick-compass .dir-south { grid-column: 2; grid-row: 3 / span 2; margin-top: 6px; }
 
 @media (max-width: 600px) {
-  .mini-card {
-    width: 22px;
-    height: 31px;
-    margin-left: -9px;
-  }
-
-  .penalty-cards {
-    padding-left: 9px;
-    max-width: 120px;
-  }
-
   .last-trick-compass {
     column-gap: 6px;
   }
@@ -1377,8 +1385,8 @@ html, body {
    değer şeridi (7, 8, K) kadar aralıkla dizilir. Kartın sol kenarı (değer köşesi)
    rakibin oturduğu yöne göre döner; isim kutusu kartların masaya bakan önünde durur. */
 .opp-hand {
-  --opp-w: var(--card-w);
-  --opp-h: var(--card-h);
+  --opp-w: var(--small-w);
+  --opp-h: var(--small-h);
   --opp-step: calc(var(--opp-w) * 0.21);
   display: flex;
   flex-shrink: 0;
@@ -1446,15 +1454,11 @@ html, body {
   border: 1px solid var(--card-edge);
 }
 
-/* Kart arkası: fildişi kenar, lacivert zemin, altın kafes */
+/* Kart arkası: fildişi zemin üzerinde lacivert iç içe daireler; desenin içinde
+   belli belirsiz "S.I." yazar (card-back.svg) */
 .fan-back {
-  border: 4px solid var(--card-bg);
-  background-color: #1b2238;
-  background-image:
-    repeating-linear-gradient(45deg, rgba(194, 161, 90, 0.45) 0 1px, transparent 1px 7px),
-    repeating-linear-gradient(-45deg, rgba(194, 161, 90, 0.45) 0 1px, transparent 1px 7px);
-  outline: 1px solid rgba(194, 161, 90, 0.8);
-  outline-offset: -7px;
+  border: 1px solid var(--card-edge);
+  background: var(--card-bg) url("card-back.svg") center / 100% 100% no-repeat;
 }
 
 .fan-card.open .fan-back {
@@ -1469,13 +1473,6 @@ html, body {
   from { transform: rotateY(-180deg) translateY(0); }
   50% { transform: rotateY(-90deg) translateY(-6px); }
   to { transform: rotateY(0deg) translateY(0); }
-}
-
-@media (max-width: 600px) {
-  .opp-hand {
-    --opp-w: 42px;
-    --opp-h: 59px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

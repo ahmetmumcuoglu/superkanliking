@@ -51,9 +51,10 @@ export function animatePenaltyCards(penaltyCards, trick, winnerSeat) {
   if (penaltyCards.length === 0) return;
 
   const winnerPos = getSeatPosition(winnerSeat);
-  const target = document.querySelector(
-    winnerPos === "bottom" ? "#seat-bottom .player-badge" : `#seat-${winnerPos} .player-badge`
-  );
+  // Ceza kartları, kazananın kartlarının önündeki alana uçar
+  const seatEl = document.getElementById(`seat-${winnerPos}`);
+  const target = seatEl?.querySelector(".taken-pile") || seatEl?.querySelector(".player-badge");
+  const badge = seatEl?.querySelector(".player-badge");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!target || reduceMotion) return done();
 
@@ -90,8 +91,11 @@ export function animatePenaltyCards(penaltyCards, trick, winnerSeat) {
 
   Promise.all(animations).then(() => {
     done();
-    target.classList.add("penalty-hit");
-    setTimeout(() => target.classList.remove("penalty-hit"), 450);
+    // Kutu yeniden çizildiği için güncel öğe aranır
+    const hit = document.getElementById(`seat-${winnerPos}`)?.querySelector(".player-badge") || badge;
+    if (!hit) return;
+    hit.classList.add("penalty-hit");
+    setTimeout(() => hit.classList.remove("penalty-hit"), 450);
   });
 }
 

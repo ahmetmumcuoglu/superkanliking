@@ -4,7 +4,7 @@
 // =========================================================
 import { RANK_LABELS, SUIT_SYMBOLS } from "../rules.js";
 import { state } from "../state.js";
-import { cardFaceSVG, miniCardFaceSVG } from "./card-art.js";
+import { cardFaceSVG } from "./card-art.js";
 
 export function showToast(msg) {
   const toast = document.getElementById("toast");
@@ -24,15 +24,6 @@ export function renderCardHTML(card, clickable = false, isSelected = false, isPr
   const label = `${RANK_LABELS[card.rank] || card.rank}${SUIT_SYMBOLS[card.suit]}`;
   return `
     <div class="card ${isRed ? "red" : "black"} ${isSelected ? "selected" : ""} ${isPremove ? "premove" : ""} ${extraClass}" ${clickable ? `data-card-id="${card.id}"` : ""} role="img" aria-label="${label}">${cardFaceSVG(card)}</div>
-  `;
-}
-
-// Ceza kartlarını oyuncu kutusunda göstermek için küçük tam kart
-export function renderMiniCardHTML(card) {
-  const isRed = card.suit === "H" || card.suit === "D";
-  const label = `${RANK_LABELS[card.rank] || card.rank}${SUIT_SYMBOLS[card.suit]}`;
-  return `
-    <div class="mini-card ${isRed ? "red" : "black"}" data-card-id="${card.id}" role="img" aria-label="${label}">${miniCardFaceSVG(card)}</div>
   `;
 }
 
