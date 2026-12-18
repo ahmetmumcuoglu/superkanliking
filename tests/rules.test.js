@@ -70,6 +70,22 @@ describe("Kart atma kuralları", () => {
     });
   }
 
+  test("Koz oyununda koz kırılmadan, elde başka renk varken kozla başlanmaz", () => {
+    const room = makeRoom({ currentGame: trumpGame("S"), hands: { 0: [c("S", 14), c("D", 3)] } });
+    assert.match(validateCardPlay(room, 0, c("S", 14)), /Koz kırılmadan/);
+    assert.equal(validateCardPlay(room, 0, c("D", 3)), null);
+    assert.equal(validateCardPlay({ ...room, trumpBroken: true }, 0, c("S", 14)), null, "koz kırıldıktan sonra açılabilir");
+    assert.equal(validateCardPlay({ ...room, hands: { 0: [c("S", 14)] } }, 0, c("S", 14)), null, "elde sadece koz varsa açılabilir");
+  });
+
+  test("Koz kırılma: çakılan koz kırar, koz dışı oyunda veya kozsuz elde kırılmaz", () => {
+    const ruffed = [{ seat: 0, card: c("D", 5) }, { seat: 1, card: c("S", 2) }, { seat: 2, card: c("D", 9) }, { seat: 3, card: c("D", 10) }];
+    const plain = [{ seat: 0, card: c("D", 5) }, { seat: 1, card: c("D", 2) }, { seat: 2, card: c("D", 9) }, { seat: 3, card: c("D", 10) }];
+    assert.equal(computeTrickResult(makeRoom({ currentGame: trumpGame("S") }), ruffed).trumpBroken, true);
+    assert.equal(computeTrickResult(makeRoom({ currentGame: trumpGame("S") }), plain).trumpBroken, false);
+    assert.equal(computeTrickResult(makeRoom({ currentGame: penaltyGame("no_tricks") }), ruffed).trumpBroken, false);
+  });
+
   test("Kız Almaz'da kupayla başlama kısıtı yok", () => {
     const room = makeRoom({ currentGame: penaltyGame("no_queens"), hands: { 0: [c("H", 5), c("S", 3)] } });
     assert.equal(validateCardPlay(room, 0, c("H", 5)), null);

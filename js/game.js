@@ -2,7 +2,7 @@
 // OYUN AKIŞI
 // Oda durumuna tepki, dağıtım, kart atma, el toplama ve ön hamle.
 // =========================================================
-import { buildHandFinishFields, computeTrickResult, dealHands, getFirstTrumpHand, getInitialTricksToPositive, findSeatByName, getMode, isTrumpHand, shuffleSeats, validateCardPlay } from "./rules.js";
+import { buildHandFinishFields, computeTrickResult, dealHands, getFirstTrumpHand, getInitialTricksToPositive, findSeatByName, getMode, isTrumpHand, isTrumpPlayed, shuffleSeats, validateCardPlay } from "./rules.js";
 import { state } from "./state.js";
 import { showScreen, showToast } from "./ui/common.js";
 import { renderGameUI } from "./ui/table.js";
@@ -139,6 +139,7 @@ export async function dealCardsAndStartSelection(room, handNumber, selectorIndex
       lastTrick: null,
       trickNumber: 1,
       heartBroken: false,
+      trumpBroken: false,
       handPoints: [0, 0, 0, 0],
       handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
       tricksWon: [0, 0, 0, 0],
@@ -174,6 +175,7 @@ export async function dealCardsAndStartSelection(room, handNumber, selectorIndex
     lastTrick: null,
     trickNumber: 1,
     heartBroken: false,
+    trumpBroken: false,
     handPoints: [0, 0, 0, 0],
     handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
     tricksWon: [0, 0, 0, 0],
@@ -231,18 +233,20 @@ export async function playCard(cardId) {
     const currentTrick = room.trick || [];
     const updatedTrick = [...currentTrick, { seat: state.mySeatIndex, card }];
     const nextHeartBroken = Boolean(room.heartBroken) || card.suit === "H";
+    const nextTrumpBroken = Boolean(room.trumpBroken) || isTrumpPlayed(room.currentGame, [{ card }]);
 
     if (updatedTrick.length < 4) {
       await state.roomRef.update({
         [`hands/${state.mySeatIndex}`]: updatedHand,
         trick: updatedTrick,
         heartBroken: nextHeartBroken,
+        trumpBroken: nextTrumpBroken,
         turnIndex: (state.mySeatIndex + 1) % 4
       });
       return;
     }
 
-    await resolveTrick({ ...room, heartBroken: nextHeartBroken }, updatedHand, updatedTrick);
+    await resolveTrick({ ...room, heartBroken: nextHeartBroken, trumpBroken: nextTrumpBroken }, updatedHand, updatedTrick);
   } finally {
     state.isPlayingCard = false;
   }
@@ -250,13 +254,14 @@ export async function playCard(cardId) {
 
 export async function resolveTrick(room, updatedHand, trick) {
   const result = computeTrickResult(room, trick);
-  const { winner, handPoints, heartBroken, remainingToPositive } = result;
+  const { winner, handPoints, heartBroken, trumpBroken, remainingToPositive } = result;
 
   await state.roomRef.update({
     [`hands/${state.mySeatIndex}`]: updatedHand,
     trick,
     turnIndex: null, // El toplanırken kimse kart atamasın
     heartBroken,
+    trumpBroken,
     handPenaltyCards: result.handPenaltyCards,
     tricksWon: result.tricksWon,
     remainingToPositive
@@ -279,6 +284,7 @@ export async function resolveTrick(room, updatedHand, trick) {
         trickNumber: room.trickNumber + 1,
         turnIndex: winner.seat,
         heartBroken,
+        trumpBroken,
         handPoints,
         remainingToPositive
       });

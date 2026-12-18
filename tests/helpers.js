@@ -19,7 +19,7 @@ export function makeRoom(overrides = {}) {
   return {
     code: "1234", mode: "super_bloody", status: "playing", handNumber: 1, trickNumber: 1, turnIndex: 0,
     players: PLAYERS, currentGame: penaltyGame("no_hearts"),
-    hands: { 0: [], 1: [], 2: [], 3: [] }, trick: [], lastTrick: null, heartBroken: false,
+    hands: { 0: [], 1: [], 2: [], 3: [] }, trick: [], lastTrick: null, heartBroken: false, trumpBroken: false,
     handPoints: [0, 0, 0, 0], handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
     tricksWon: [0, 0, 0, 0], remainingToPositive: [0, 0, 0, 0], scoreboard: [],
     ...overrides

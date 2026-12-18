@@ -112,6 +112,7 @@ export const TRUMP_GAMES = {
 
 export const TRUMP_RULES = {
   showTricksWon: true,
+  trumpLeadRestricted: true,     // Koz kırılmadan (yere koz düşmeden), elde başka renk varken kozla başlanmaz
   mustOvertakeOnTrumpLead: true, // Yere koz açılınca elde daha büyük koz varsa yükseltmek zorunlu
   mustRuffWhenVoid: true,        // Yerdeki renk yoksa elde koz varsa kozla çakmak zorunlu
   trickPoints: (trick, ctx) => ctx.points
@@ -239,6 +240,11 @@ export function getCardRuleError(room, seatIndex, card) {
         return "Kupa yere düşmeden veya çakılmadan, elinde başka renk varken Kupa ile başlayamazsın!";
       }
     }
+    if (rules.trumpLeadRestricted && card.suit === game.trumpSuit && !room.trumpBroken) {
+      if (myCards.some(c => c.suit !== game.trumpSuit)) {
+        return "Koz kırılmadan (biri kozla çakmadan), elinde başka renk varken kozla başlayamazsın!";
+      }
+    }
     return null;
   }
 
@@ -304,7 +310,7 @@ export function getPlayableCardIds(room, seatIndex, assist = DEFAULT_CARD_ASSIST
 }
 
 // 4 kart tamamlanan elin sonucunu hesaplar (oda verisini değiştirmez).
-// room.heartBroken, son atılan kart dahil güncel olmalıdır.
+// room.heartBroken / room.trumpBroken, son atılan kart dahil güncel olmalıdır.
 export function computeTrickResult(room, trick) {
   const mode = getMode(room);
   const game = room.currentGame;
@@ -339,6 +345,7 @@ export function computeTrickResult(room, trick) {
   }
 
   const heartBroken = Boolean(room.heartBroken) || trick.some(t => isHeart(t.card));
+  const trumpBroken = Boolean(room.trumpBroken) || isTrumpPlayed(game, trick);
 
   let endsHand = room.trickNumber >= TRICKS_PER_HAND;
   if (rules.endsWhenTaken && trick.some(t => rules.penaltyCard(t.card))) endsHand = true;
@@ -347,7 +354,12 @@ export function computeTrickResult(room, trick) {
     if (taken >= countPenaltyCardsInDeck(rules)) endsHand = true;
   }
 
-  return { winner, trickPoints, handPoints, handPenaltyCards, tricksWon, remainingToPositive, heartBroken, endsHand };
+  return { winner, trickPoints, handPoints, handPenaltyCards, tricksWon, remainingToPositive, heartBroken, trumpBroken, endsHand };
+}
+
+// Koz oyununda bu elde (trick) koz atıldı mı (koz kırıldı mı)
+export function isTrumpPlayed(game, trick) {
+  return Boolean(game && game.isTrump) && trick.some(t => t.card.suit === game.trumpSuit);
 }
 
 export function countPenaltyCardsInDeck(rules) {

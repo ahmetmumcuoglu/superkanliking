@@ -1,7 +1,7 @@
 // Rastgele ama kurallara uygun oynanan binlerce elde değişmeyen gerçekleri doğrular
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MODES, validateCardPlay, computeTrickResult, fullDeck, TRICKS_PER_HAND } from "../js/rules.js";
+import { MODES, validateCardPlay, computeTrickResult, fullDeck, isTrumpPlayed, TRICKS_PER_HAND } from "../js/rules.js";
 import { makeRoom, penaltyGame, trumpGame, seededRandom } from "./helpers.js";
 
 const mode = MODES.super_bloody;
@@ -33,11 +33,12 @@ function playHand(game, rnd) {
       const card = legal[Math.floor(rnd() * legal.length)];
       trick = [...trick, { seat, card }];
       room = { ...room, trick, hands: { ...room.hands, [seat]: room.hands[seat].filter(x => x.id !== card.id) },
-        heartBroken: room.heartBroken || card.suit === "H", turnIndex: (seat + 1) % 4 };
+        heartBroken: room.heartBroken || card.suit === "H",
+        trumpBroken: room.trumpBroken || isTrumpPlayed(room.currentGame, [{ card }]), turnIndex: (seat + 1) % 4 };
     }
     const r = computeTrickResult(room, trick);
     room = { ...room, trick: [], handPoints: r.handPoints, handPenaltyCards: r.handPenaltyCards, tricksWon: r.tricksWon,
-      remainingToPositive: r.remainingToPositive, heartBroken: r.heartBroken, turnIndex: r.winner.seat, trickNumber: room.trickNumber + 1 };
+      remainingToPositive: r.remainingToPositive, heartBroken: r.heartBroken, trumpBroken: r.trumpBroken, turnIndex: r.winner.seat, trickNumber: room.trickNumber + 1 };
     if (r.endsHand) break;
   }
   return room;

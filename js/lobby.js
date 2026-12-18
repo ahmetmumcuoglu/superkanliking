@@ -36,6 +36,7 @@ export function initLobby() {
       lastTrick: null,
       trickNumber: 1,
       heartBroken: false,
+      trumpBroken: false,
       handPoints: [0, 0, 0, 0],
       handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
       tricksWon: [0, 0, 0, 0],
