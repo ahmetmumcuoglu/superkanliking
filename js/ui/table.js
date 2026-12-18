@@ -49,7 +49,7 @@ const STACK_PERIOD = 1.55;  // Bir dik + bir yatay destenin kapladığı aralık
 const STACK_INSET = 0.2;    // Yatay destenin önceki dik destenin içinden başladığı pay
 const CARD_RATIO = 1.4;
 function layoutTrickStacks(count, vertical) {
-  const maxLen = vertical ? 5 : 6.5;
+  const maxLen = 5;
   const along = Array.from({ length: count }, (_, k) => Math.floor(k / 2) * STACK_PERIOD + (k % 2 ? STACK_INSET : 0));
   const footprint = k => (k % 2 ? CARD_RATIO : 1); // dizilim yönündeki uzunluk
   const last = count - 1;
