@@ -2,12 +2,35 @@
 // OYUN AKIŞI
 // Oda durumuna tepki, dağıtım, kart atma, el toplama ve ön hamle.
 // =========================================================
-import { buildHandFinishFields, computeTrickResult, dealHands, getFirstTrumpHand, getInitialTricksToPositive, getMode, isTrumpHand, validateCardPlay } from "./rules.js";
+import { buildHandFinishFields, computeTrickResult, dealHands, getFirstTrumpHand, getInitialTricksToPositive, findSeatByName, getMode, isTrumpHand, shuffleSeats, validateCardPlay } from "./rules.js";
 import { state } from "./state.js";
 import { showScreen, showToast } from "./ui/common.js";
 import { renderGameUI } from "./ui/table.js";
 
+// Kendi koltuğumun online bayrağını bağlantı kopunca false yapacak şekilde ayarlar
+export function watchOnline(seatIndex) {
+  if (state.onlineRef) state.onlineRef.onDisconnect().cancel();
+  state.onlineRef = state.roomRef.child(`players/${seatIndex}/online`);
+  state.onlineRef.onDisconnect().set(false);
+}
+
+// Oyun başında koltuklar karıştırıldıysa kendi yeni koltuğuma geçerim
+export function syncMySeat(room) {
+  const players = room.players || {};
+  const current = players[state.mySeatIndex];
+  if (current && current.name.toLowerCase() === state.myName.toLowerCase()) return;
+
+  const seat = findSeatByName(players, state.myName);
+  if (seat === -1) return;
+  state.mySeatIndex = seat;
+  state.selectedCardId = null;
+  state.premoveCardId = null;
+  watchOnline(seat);
+  if (!players[seat].online) state.onlineRef.set(true);
+}
+
 export async function handleRoomUpdate(room) {
+  syncMySeat(room);
   const players = room.players || {};
   const playerCount = Object.keys(players).length;
 
@@ -27,16 +50,23 @@ export async function handleRoomUpdate(room) {
 
     if (playerCount === 4 && state.mySeatIndex === 0) {
       const hands = dealHands();
-      await state.roomRef.update({
-        status: "draft_penalties",
-        selectorIndex: 0,
-        hands,
-        trick: [],
-        lastTrick: null,
-        handPoints: [0, 0, 0, 0],
-        handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
-        tricksWon: [0, 0, 0, 0],
-        remainingToPositive: [0, 0, 0, 0]
+      // Oturma düzeni lobiye giriş sırasına göre değil, rastgele belirlenir
+      await state.roomRef.transaction(r => {
+        if (!r) return r;
+        if (r.status !== "waiting" || Object.keys(r.players || {}).length !== 4) return;
+        return {
+          ...r,
+          players: shuffleSeats(r.players),
+          status: "draft_penalties",
+          selectorIndex: 0,
+          hands,
+          trick: [],
+          lastTrick: null,
+          handPoints: [0, 0, 0, 0],
+          handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
+          tricksWon: [0, 0, 0, 0],
+          remainingToPositive: [0, 0, 0, 0]
+        };
       });
     }
     return;

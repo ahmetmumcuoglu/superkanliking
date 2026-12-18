@@ -286,3 +286,33 @@ describe("Puan tablosu takip işaretleri", () => {
     ]);
   });
 });
+
+describe("Oturma düzeni", async () => {
+  const { shuffleSeats, findSeatByName } = await import("../js/rules.js");
+  const { PLAYERS, seededRandom } = await import("./helpers.js");
+
+  test("shuffleSeats aynı 4 oyuncuyu 0-3 koltuklarına dağıtır, girdiyi değiştirmez", () => {
+    const before = JSON.stringify(PLAYERS);
+    const seated = shuffleSeats(PLAYERS, seededRandom(7));
+    assert.deepEqual(Object.keys(seated), ["0", "1", "2", "3"]);
+    assert.deepEqual(Object.values(seated).map(p => p.name).sort(), ["A", "B", "C", "D"]);
+    assert.equal(JSON.stringify(PLAYERS), before);
+  });
+
+  test("shuffleSeats farklı düzenler üretir (giriş sırasına bağlı kalmaz)", () => {
+    const rnd = seededRandom(42);
+    const orders = new Set();
+    for (let i = 0; i < 50; i++) orders.add(Object.values(shuffleSeats(PLAYERS, rnd)).map(p => p.name).join(""));
+    assert.ok(orders.size > 5);
+  });
+
+  test("Firebase'in dizi olarak döndürdüğü oyuncu listesiyle de çalışır", () => {
+    const seated = shuffleSeats(Object.values(PLAYERS), seededRandom(1));
+    assert.equal(Object.keys(seated).length, 4);
+  });
+
+  test("findSeatByName büyük/küçük harf duyarsız koltuk bulur", () => {
+    assert.equal(findSeatByName(PLAYERS, "c"), 2);
+    assert.equal(findSeatByName(PLAYERS, "Z"), -1);
+  });
+});

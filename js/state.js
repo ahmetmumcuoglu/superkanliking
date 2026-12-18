@@ -7,6 +7,7 @@ export const state = {
   mySeatIndex: null,
   myName: "",
   roomRef: null,        // rooms/<kod> Firebase referansı
+  onlineRef: null,      // Kendi koltuğumun online bayrağı (onDisconnect buna bağlı)
   currentRoomData: null, // Odanın en son bilinen hali
   selectedCardId: null,
   isPlayingCard: false,  // Kart atma yazması sürerken çift atmayı engeller

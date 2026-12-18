@@ -4,7 +4,7 @@
 // =========================================================
 // Lobi butonlarını bağlar
 import { db } from "./firebase.js";
-import { handleRoomUpdate } from "./game.js";
+import { handleRoomUpdate, watchOnline } from "./game.js";
 import { DEFAULT_MODE_ID, MODES } from "./rules.js";
 import { state } from "./state.js";
 import { showToast } from "./ui/common.js";
@@ -93,10 +93,9 @@ export function connectToRoom(code, seatIndex, name) {
   state.mySeatIndex = seatIndex;
   state.myName = name;
 
-  const onlineRef = db.ref(`rooms/${code}/players/${seatIndex}/online`);
-  onlineRef.onDisconnect().set(false);
-
   state.roomRef = db.ref(`rooms/${code}`);
+  watchOnline(seatIndex);
+
   state.roomRef.on("value", (snapshot) => {
     const data = snapshot.val();
     if (!data) return;
@@ -104,4 +103,3 @@ export function connectToRoom(code, seatIndex, name) {
     handleRoomUpdate(data);
   });
 }
-

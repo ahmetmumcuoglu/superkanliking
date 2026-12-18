@@ -410,6 +410,26 @@ export function getInitialTricksToPositive(room, seatIdx) {
   return Math.floor(Math.abs(currentPts) / getMode(room).points.trump) + 1;
 }
 
+// Oyun başında oturma düzenini rastgele belirler: oyuncuları koltuklara karıştırarak dağıtır.
+// Yeni bir players nesnesi döndürür (koltuk -> oyuncu kaydı); girdiyi değiştirmez.
+export function shuffleSeats(players, random = Math.random) {
+  const list = Object.keys(players || {}).sort().map(k => players[k]);
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return Object.fromEntries(list.map((p, i) => [i, p]));
+}
+
+// Oyuncunun (ada göre, büyük/küçük harf duyarsız) oturduğu koltuk; yoksa -1
+export function findSeatByName(players, name) {
+  const target = String(name || "").toLowerCase();
+  for (let i = 0; i < PLAYER_COUNT; i++) {
+    if (players && players[i] && String(players[i].name).toLowerCase() === target) return i;
+  }
+  return -1;
+}
+
 // 52 kartı karıştırıp 4 oyuncuya dağıtır
 export function dealHands() {
   const deck = createDeck();
