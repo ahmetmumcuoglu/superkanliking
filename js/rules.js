@@ -278,10 +278,21 @@ export function getCardRuleError(room, seatIndex, card) {
   return null;
 }
 
+// Oynanabilir kart vurgusu seçenekleri (her oyuncu kendisi seçer)
+export const CARD_ASSIST_LEVELS = {
+  off: "Kapalı",        // Hiç vurgulanmaz
+  turn: "Sadece sıramda", // Yalnızca sıra bendeyken
+  full: "Her zaman"     // Sıra gelmeden (ön hamle için) de vurgulanır
+};
+export const DEFAULT_CARD_ASSIST = "full";
+
 // Eldeki kartlardan kurala göre atılabilenlerin id kümesi. Masada atılacak bir el yoksa,
 // oyuncu bu elde zaten kart attıysa veya tüm kartlar atılabiliyorsa null döner (vurgu gerekmez).
-export function getPlayableCardIds(room, seatIndex) {
+// assist: "off" hiç vurgulamaz, "turn" yalnız sıra oyuncudayken, "full" mümkün olan her an vurgular.
+export function getPlayableCardIds(room, seatIndex, assist = DEFAULT_CARD_ASSIST) {
+  if (assist === "off") return null;
   if (room.status !== "playing") return null;
+  if (assist === "turn" && room.turnIndex !== seatIndex) return null;
   const trick = room.trick || [];
   if (trick.length >= PLAYER_COUNT || trick.some(t => t.seat === seatIndex)) return null;
   // El başlatırken yalnızca sıra bendeyse (kupa kısıtı gibi) vurgula

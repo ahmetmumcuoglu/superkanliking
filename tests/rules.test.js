@@ -260,6 +260,16 @@ describe("Atılabilir kart vurgusu", () => {
     const room = makeRoom({ currentGame: penaltyGame("no_hearts"), hands: { 0: hand } });
     assert.deepEqual([...getPlayableCardIds(room, 0)], [hand[1].id]);
   });
+  test("Kart yardımı seçenekleri: kapalı / sadece sıramda / her zaman", () => {
+    const hand = [c("S", 9), c("S", 4), c("D", 2)];
+    const waiting = makeRoom({ turnIndex: 2, trick: [{ seat: 0, card: c("S", 5) }], hands: { 1: hand } });
+    const myTurn = { ...waiting, turnIndex: 1 };
+    assert.equal(getPlayableCardIds(myTurn, 1, "off"), null);
+    assert.equal(getPlayableCardIds(waiting, 1, "turn"), null);
+    assert.equal(getPlayableCardIds(myTurn, 1, "turn").size, 2);
+    assert.equal(getPlayableCardIds(waiting, 1, "full").size, 2);
+    assert.equal(getPlayableCardIds(myTurn, 1, "full").size, 2);
+  });
 });
 
 describe("Puan tablosu takip işaretleri", () => {

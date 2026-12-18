@@ -298,6 +298,23 @@ html, body {
   color: var(--accent);
 }
 
+.card-assist {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.card-assist select {
+  background: #334155;
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 2px 4px;
+  font: inherit;
+  cursor: pointer;
+}
+
 /* Seçim penceresindeki önceki seçimler */
 .seq-item {
   flex: 0 0 auto;

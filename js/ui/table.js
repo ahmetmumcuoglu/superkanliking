@@ -191,7 +191,7 @@ export function renderGameUI(room) {
     state.premoveCardId = null;
   }
   // Kartlar suitlere göre gruplanır; masada atılan kart varsa kurala uyan kartlar öne çıkar
-  const playableIds = getPlayableCardIds(room, state.mySeatIndex);
+  const playableIds = getPlayableCardIds(room, state.mySeatIndex, state.cardAssist);
   myHandEl.classList.toggle("has-playable", Boolean(playableIds));
   myHandEl.innerHTML = myCards
     .map((c, i) => {
