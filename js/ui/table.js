@@ -8,7 +8,7 @@ import { handleCardClick } from "../game.js";
 import { updateManualFinishUI } from "../manual-finish.js";
 import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, getPlayableCardIds, getRemainingPenaltyCards, getTotalHands, isTrumpHand } from "../rules.js";
 import { state } from "../state.js";
-import { flyingPenaltyIds, trackCompletedTrick } from "./animations.js";
+import { flyingPenaltyIds, flyingTrick, trackCompletedTrick } from "./animations.js";
 import { getSeatMap, renderCardHTML } from "./common.js";
 import { renderGameSchedule } from "./schedule.js";
 import { isHandOpen, renderOpponentHand } from "./hand-fan.js";
@@ -51,7 +51,9 @@ export function renderTakenPile(room, seatIdx) {
 
   if (room.status === "playing" || room.status === "round_summary") {
     if (game?.isTrump) {
-      const count = room.tricksWon?.[seatIdx] ?? 0;
+      // Kartları bu oyuncuya doğru uçan el, uçuş bitene kadar destede gösterilmez
+      const flying = flyingTrick.seat === seatIdx ? 1 : 0;
+      const count = Math.max(0, (room.tricksWon?.[seatIdx] ?? 0) - flying);
       kind = "tricks";
       content = Array.from({ length: count }, (_, k) =>
         `<div class="trick-stack ${k % 2 ? "cross" : ""}" style="--k:${k}"></div>`).join("");

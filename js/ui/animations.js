@@ -1,4 +1,4 @@
-// BİTEN EL: ŞEFFAFLAŞMA & CEZA KARTLARININ ALANA UÇMASI
+// BİTEN EL: ŞEFFAFLAŞMA & KARTLARIN ALANA UÇMASI (ceza kartları / kozda tüm el)
 // =========================================================
 import { getMode, getTrickPenaltyCards, getTrickWinner } from "../rules.js";
 import { state } from "../state.js";
@@ -10,6 +10,8 @@ export const PENALTY_FLY_MS = 700;  // Ceza kartlarının oyuncuya uçuş süres
 let completedTrickKey = null;
 let completedTrickAt = 0;
 export const flyingPenaltyIds = new Set();
+// Koz oyununda kartları eli alana doğru uçan el: uçuş bitene kadar alınan el destesinde sayılmaz
+export const flyingTrick = { key: null, seat: null };
 
 
 // 4 kart tamamlanınca: kısa süre net göster, sonra şeffaflaştır ve ceza kartlarını uçur.
@@ -27,11 +29,19 @@ export function trackCompletedTrick(room) {
   completedTrickAt = Date.now();
 
   const winner = getTrickWinner(trick, room.currentGame);
-  const penaltyCards = getTrickPenaltyCards(trick, room.currentGame, room.trickNumber, getMode(room));
-  penaltyCards.forEach(c => flyingPenaltyIds.add(c.id));
+  // Koz oyununda elin 4 kartı da alana uçar; ceza oyunlarında yalnız ceza kartları
+  const isTrump = Boolean(room.currentGame?.isTrump);
+  const penaltyCards = isTrump
+    ? trick.map(t => t.card)
+    : getTrickPenaltyCards(trick, room.currentGame, room.trickNumber, getMode(room));
+  if (isTrump) Object.assign(flyingTrick, { key, seat: winner.seat });
+  else penaltyCards.forEach(c => flyingPenaltyIds.add(c.id));
 
   setTimeout(() => {
-    if (completedTrickKey !== key) return;
+    if (completedTrickKey !== key) {
+      if (flyingTrick.key === key) Object.assign(flyingTrick, { key: null, seat: null });
+      return;
+    }
     document.querySelectorAll(".center-felt .trick-slot").forEach(slot => {
       if (slot.querySelector(".card")) slot.classList.add("finished");
     });
@@ -44,6 +54,7 @@ export function trackCompletedTrick(room) {
 export function animatePenaltyCards(penaltyCards, trick, winnerSeat) {
   const done = () => {
     penaltyCards.forEach(c => flyingPenaltyIds.delete(c.id));
+    Object.assign(flyingTrick, { key: null, seat: null });
     if (state.currentRoomData && document.getElementById("game-screen").classList.contains("active")) {
       renderGameUI(state.currentRoomData);
     }
