@@ -1034,20 +1034,32 @@ html, body {
   overflow-x: auto;
 }
 
-#scoreboard-table {
+/* Puan tablosu: ceza ve koz tabloları yan yana, genel toplam altta */
+.modal-content.scoreboard-box {
+  max-width: 1040px;
+}
+
+.score-tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.score-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.8rem;
 }
 
-#scoreboard-table th,
-#scoreboard-table td {
+.score-table th,
+.score-table td {
   padding: 7px 6px;
   border-bottom: 1px solid var(--border-subtle);
   text-align: center;
 }
 
-#scoreboard-table th {
+.score-table th {
   background: #1e293b;
   color: #e2e8f0;
   position: sticky;
@@ -1095,7 +1107,32 @@ html, body {
   stroke: #fbbf24;
 }
 
-#scoreboard-table tfoot td {
+.score-table .empty-row td {
+  color: var(--text-muted, #94a3b8);
+  font-style: italic;
+  padding: 14px 6px;
+}
+
+.score-grand-total {
+  margin-top: 14px;
+}
+
+.score-grand-total td {
+  font-size: 0.95rem;
+  font-weight: 800;
+  background: rgba(245, 158, 11, 0.22);
+  color: #fef08a;
+  border: 2px solid var(--accent);
+}
+
+.grand-name {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.score-table tfoot td {
   font-weight: 800;
   background: rgba(245, 158, 11, 0.15);
   color: #fef08a;
