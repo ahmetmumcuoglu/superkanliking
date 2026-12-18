@@ -566,19 +566,17 @@ html, body {
   margin-top: calc(var(--small-h) * -0.72);
 }
 
-/* Koz elleri: her el 4 kartlık ters bir deste; desteler sırayla düz ve yatay,
-   her biri bir öncekinden biraz yukarıda durur, böylece sayılabilir */
+/* Koz elleri: her el 4 kartlık ters bir deste. Konumlar JS'te (layoutTrickStacks) küçük kart
+   genişliği biriminde hesaplanır: --x/--y destenin merkezi, --w/--h alanın boyutu */
 .taken-tricks {
-  --lift: 5px;
-  --shift: 2px;
-  width: calc(var(--small-h) + var(--n) * var(--shift) + 6px);
-  height: calc(var(--small-h) + var(--n) * var(--lift) + 6px);
+  width: calc(var(--w) * var(--small-w) + 4px);
+  height: calc(var(--h) * var(--small-w) + 4px);
 }
 
 .trick-stack {
   position: absolute;
-  left: calc(3px + var(--small-h) / 2 + var(--k) * var(--shift));
-  top: calc(100% - 3px - var(--small-h) / 2 - var(--k) * var(--lift));
+  left: calc(var(--x) * var(--small-w));
+  top: calc(var(--y) * var(--small-w));
   width: var(--small-w);
   height: var(--small-h);
   transform: translate(-50%, -50%);

@@ -41,6 +41,30 @@ export function renderSeatExtras(room, seatIdx) {
   return html;
 }
 
+// Koz ellerinde alınan ellerin dizilimi (birim: küçük kart genişliği, kart boyu 1.4 birim).
+// Desteler yan yana ve alt kenarları hizalı: dik, yatay, dik, yatay... Yatay deste bir önceki
+// dik destenin biraz içinden başlar ve iki yanındakinin üstüne biner. Çok el alınınca sıra
+// MAX_LEN birimi geçmesin diye desteler sıkışır. Yan oyuncularda aynı dizilim 90° çevrilir.
+const STACK_PERIOD = 1.55;  // Bir dik + bir yatay destenin kapladığı aralık
+const STACK_INSET = 0.2;    // Yatay destenin önceki dik destenin içinden başladığı pay
+const CARD_RATIO = 1.4;
+function layoutTrickStacks(count, vertical) {
+  const maxLen = vertical ? 5 : 6.5;
+  const along = Array.from({ length: count }, (_, k) => Math.floor(k / 2) * STACK_PERIOD + (k % 2 ? STACK_INSET : 0));
+  const footprint = k => (k % 2 ? CARD_RATIO : 1); // dizilim yönündeki uzunluk
+  const last = count - 1;
+  let squeeze = 1;
+  if (count > 1 && along[last] + footprint(last) > maxLen) squeeze = (maxLen - footprint(last)) / along[last];
+  const stacks = along.map((p, k) => {
+    const pos = p * squeeze + footprint(k) / 2;   // dizilim yönünde merkez
+    const cross = (k % 2 === 1) !== vertical;      // yatay (90° dönük) deste mi
+    const depth = cross ? 0.5 : CARD_RATIO / 2;    // hizalı kenardan merkeze uzaklık
+    return vertical ? { x: depth, y: pos, cross, z: (k % 2) + 1 } : { x: pos, y: CARD_RATIO - depth, cross, z: (k % 2) + 1 };
+  });
+  const len = count ? along[last] * squeeze + footprint(last) : 0;
+  return { stacks, width: vertical ? CARD_RATIO : len, height: vertical ? len : CARD_RATIO };
+}
+
 // Oyuncunun kartlarının hemen önündeki alan: ceza oyunlarında aldığı ceza kartları (açık),
 // koz oyunlarında aldığı eller (4 kartlık desteler, sırayla düz/yatay, sayılabilir şekilde)
 export function renderTakenPile(room, seatIdx) {
@@ -54,10 +78,12 @@ export function renderTakenPile(room, seatIdx) {
       // Kartları bu oyuncuya doğru uçan el, uçuş bitene kadar destede gösterilmez
       const flying = flyingTrick.seat === seatIdx ? 1 : 0;
       const count = Math.max(0, (room.tricksWon?.[seatIdx] ?? 0) - flying);
-      kind = "tricks";
-      content = Array.from({ length: count }, (_, k) =>
-        `<div class="trick-stack ${k % 2 ? "cross" : ""}" style="--k:${k}"></div>`).join("");
-      return `<div class="taken-pile taken-tricks" style="--n:${count}" role="img" aria-label="Alınan el: ${count}">${content}</div>`;
+      const map = getSeatMap();
+      const vertical = seatIdx === map.left || seatIdx === map.right;
+      const layout = layoutTrickStacks(count, vertical);
+      content = layout.stacks.map(st =>
+        `<div class="trick-stack ${st.cross ? "cross" : ""}" style="--x:${st.x.toFixed(3)};--y:${st.y.toFixed(3)};z-index:${st.z}"></div>`).join("");
+      return `<div class="taken-pile taken-tricks" style="--w:${layout.width.toFixed(3)};--h:${layout.height.toFixed(3)}" role="img" aria-label="Alınan el: ${count}">${content}</div>`;
     }
     if (rules.trackPenaltyCards) {
       // Oyuncuya doğru uçmakta olan kartlar, animasyon bitene kadar gösterilmez
