@@ -153,10 +153,9 @@ export async function dealCardsAndStartSelection(room, handNumber, selectorIndex
 
   const firstTrumpHand = getFirstTrumpHand(mode);
   const planned = (room.plannedTrumps || [])[handNumber - firstTrumpHand];
-  const initialRemaining =
-    handNumber === firstTrumpHand
-      ? [0, 1, 2, 3].map(idx => getInitialTricksToPositive(room, idx))
-      : (room.remainingToPositive || [0, 1, 2, 3].map(idx => getInitialTricksToPositive(room, idx)));
+  // "+ için koz" her koz elinin başında puan tablosundan yeniden hesaplanır; el içinde alınan
+  // her elle düşer. Böylece elle bitirilen (Eli Bitir) eller de bir sonraki elde doğru yansır.
+  const initialRemaining = [0, 1, 2, 3].map(idx => getInitialTricksToPositive(room, idx));
 
   await state.roomRef.update({
     status: "playing",

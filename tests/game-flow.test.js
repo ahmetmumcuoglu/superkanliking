@@ -8,7 +8,7 @@ const fakeEl = () => ({ classList: { add() {}, remove() {}, toggle() {}, contain
 globalThis.document = { getElementById: id => (id === "toast" ? { ...fakeEl(), set textContent(v) { toasts.push(v); } } : fakeEl()) };
 
 const { state } = await import("../js/state.js");
-const { playCard } = await import("../js/game.js");
+const { playCard, dealCardsAndStartSelection } = await import("../js/game.js");
 const { c, makeRoom, penaltyGame } = await import("./helpers.js");
 
 // Firebase update/once davranışını taklit eden sahte oda referansı
@@ -103,4 +103,23 @@ test("Sırası olmayan oyuncu kart atamaz", async () => {
   await playCard("D_2");
   assert.equal(ref.writes.length, 0);
   assert.match(toasts.at(-1), /Sıra sende değil/);
+});
+
+test("Her koz eli başında '+ için koz' puan tablosundan yeniden hesaplanır", async () => {
+  // 13. el (ilk koz) elle bitirildi: remainingToPositive eski kaldı, tablo ise güncel.
+  // handPoints da bir önceki elin puanlarını taşıyor; tekrar sayılmamalı.
+  const plannedTrumps = Array.from({ length: 8 }, (_, i) => ({ type: "trump_S", label: "Koz Maça", suit: "S", selectorIndex: i % 4 }));
+  const room = makeRoom({
+    status: "round_summary", handNumber: 13, plannedTrumps,
+    scoreboard: [{ points: [-1000, -480, 150, 0] }, { points: [200, 0, 0, -60] }],
+    remainingToPositive: [21, 10, 0, 1],
+    handPoints: [200, 0, 0, -60]
+  });
+  const ref = fakeRoomRef(room);
+  Object.assign(state, { roomRef: ref, mySeatIndex: 0, currentRoomData: ref.room });
+
+  await dealCardsAndStartSelection(room, 14, 1);
+  // Toplamlar: -800, -480, 150, -60  →  17, 10, 0, 2
+  assert.deepEqual(ref.writes[0].remainingToPositive, [17, 10, 0, 2]);
+  assert.equal(ref.writes[0].currentGame.isTrump, true);
 });

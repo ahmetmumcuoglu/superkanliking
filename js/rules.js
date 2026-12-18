@@ -411,12 +411,13 @@ export function getTotalScoreboardPoints(room) {
   return totals;
 }
 
-// Koz turlarında artı puana geçmek için gereken başlangıç koz sayısı:
-// Her koz eli mode.points.trump puan verir; mevcut toplam puanın (totals[seatIdx] + currentHandPoints)
-// pozitif (> 0) olması için gereken minimum koz sayısı:
+// Koz elinin başında artı puana geçmek için gereken koz sayısı. Her koz eli mode.points.trump
+// puan verir; puan tablosundaki toplamın pozitif (> 0) olması için gereken en az el sayısı.
+// Yalnızca puan tablosuna bakar: el başında room.handPoints hâlâ bir önceki elin (zaten tabloya
+// yazılmış) puanlarını taşıyabilir, onu eklemek o eli iki kez saymak olur.
 export function getInitialTricksToPositive(room, seatIdx) {
   const totals = getTotalScoreboardPoints(room);
-  const currentPts = (totals[seatIdx] || 0) + (room.handPoints?.[seatIdx] || 0);
+  const currentPts = totals[seatIdx] || 0;
   if (currentPts > 0) return 0;
   return Math.floor(Math.abs(currentPts) / getMode(room).points.trump) + 1;
 }

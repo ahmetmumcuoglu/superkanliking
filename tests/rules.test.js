@@ -237,6 +237,13 @@ describe("Dağıtım ve el sonu", () => {
     const room = makeRoom({ scoreboard: [{ points: [-120, 0, 30, -50] }] });
     assert.deepEqual([0, 1, 2, 3].map(s => getInitialTricksToPositive(room, s)), [3, 1, 0, 2]);
   });
+
+  test("'+ için koz' el başında önceki elin (tabloya yazılmış) puanlarını tekrar saymaz", () => {
+    // 12. ceza eli bitti: puanı tabloda, handPoints hâlâ aynı elin ham puanını taşıyor
+    const room = makeRoom({ scoreboard: [{ points: [-2300, -100, 0, 0] }], handPoints: [-300, 0, 0, 0] });
+    assert.equal(getInitialTricksToPositive(room, 0), 47);
+    assert.equal(getInitialTricksToPositive(room, 1), 3);
+  });
 });
 
 test("Her koz türü TRUMP_GAMES'te tanımlı", () => {
