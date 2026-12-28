@@ -10,6 +10,7 @@ import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, ge
 import { state } from "../state.js";
 import { flyingPenaltyIds, flyingTrick, trackCompletedTrick } from "./animations.js";
 import { getSeatMap, renderCardHTML } from "./common.js";
+import { isRifkiFinaleActive, trackRifkiSlam } from "./penalty-effects.js";
 import { renderGameSchedule } from "./schedule.js";
 import { isHandOpen, renderOpponentHand } from "./hand-fan.js";
 import { updateLastTrickWidget } from "./last-trick.js";
@@ -193,6 +194,8 @@ export function renderGameUI(room) {
     slot.classList.toggle("finished", Boolean(played) && fadeTrick);
   });
 
+  trackRifkiSlam(room);
+
   const tableAreaEl = document.querySelector(".table-area");
   const middleRowEl = document.querySelector(".middle-row");
   const centerFeltEl = document.querySelector(".center-felt");
@@ -254,6 +257,8 @@ export function updateModals(room) {
     if (room.currentGame?.isTrump) {
       return;
     }
+    // Rıfkı finali oynarken tablo beklenir; final bitince ekran yeniden çizilir ve açılır
+    if (isRifkiFinaleActive()) return;
     renderScoreboard(room);
     scoreboardModal.classList.remove("hidden");
     return;

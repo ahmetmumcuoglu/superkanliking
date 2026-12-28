@@ -3,6 +3,7 @@
 import { getMode, getTrickPenaltyCards, getTrickWinner } from "../rules.js";
 import { state } from "../state.js";
 import { getSeatPosition } from "./common.js";
+import { getRifkiScenario, playPenaltyBurst, playRifkiFinale, reserveRifkiFinale } from "./penalty-effects.js";
 import { renderGameUI } from "./table.js";
 
 export const TRICK_SHOW_MS = 500;   // 4. kart atıldıktan sonra kartların net göründüğü süre
@@ -37,6 +38,9 @@ export function trackCompletedTrick(room) {
   if (isTrump) Object.assign(flyingTrick, { key, seat: winner.seat });
   else penaltyCards.forEach(c => flyingPenaltyIds.add(c.id));
 
+  const rifki = getRifkiScenario(room, trick);
+  if (rifki) reserveRifkiFinale(TRICK_SHOW_MS);
+
   setTimeout(() => {
     if (completedTrickKey !== key) {
       if (flyingTrick.key === key) Object.assign(flyingTrick, { key: null, seat: null });
@@ -45,13 +49,13 @@ export function trackCompletedTrick(room) {
     document.querySelectorAll(".center-felt .trick-slot").forEach(slot => {
       if (slot.querySelector(".card")) slot.classList.add("finished");
     });
-    animatePenaltyCards(penaltyCards, trick, winner.seat);
+    animatePenaltyCards(penaltyCards, trick, winner.seat, room.currentGame, rifki);
   }, TRICK_SHOW_MS);
 
   return false;
 }
 
-export function animatePenaltyCards(penaltyCards, trick, winnerSeat) {
+export function animatePenaltyCards(penaltyCards, trick, winnerSeat, game = null, rifki = null) {
   const done = () => {
     penaltyCards.forEach(c => flyingPenaltyIds.delete(c.id));
     Object.assign(flyingTrick, { key: null, seat: null });
@@ -67,6 +71,10 @@ export function animatePenaltyCards(penaltyCards, trick, winnerSeat) {
   const target = seatEl?.querySelector(".taken-pile") || seatEl?.querySelector(".player-badge");
   const badge = seatEl?.querySelector(".player-badge");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (target && rifki) {
+    const r = target.getBoundingClientRect();
+    return playRifkiFinale(rifki, trick, { x: r.left + r.width / 2, y: r.top + r.height / 2 }, done);
+  }
   if (!target || reduceMotion) return done();
 
   const tRect = target.getBoundingClientRect();
@@ -102,6 +110,7 @@ export function animatePenaltyCards(penaltyCards, trick, winnerSeat) {
 
   Promise.all(animations).then(() => {
     done();
+    playPenaltyBurst(game, penaltyCards.length, { x: tx, y: ty });
     // Kutu yeniden çizildiği için güncel öğe aranır
     const hit = document.getElementById(`seat-${winnerPos}`)?.querySelector(".player-badge") || badge;
     if (!hit) return;

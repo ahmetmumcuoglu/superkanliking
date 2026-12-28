@@ -48,6 +48,7 @@ js/
     table.js          Masa ve oyuncu kutularının çizimi
     table-background.js  Her elde değişen masa fotoğrafı
     animations.js     Biten elin şeffaflaşması, ceza kartlarının uçması
+    penalty-effects.js   Rıfkı finalleri ve diğer ceza ellerinin efektleri
     last-trick.js     Sürüklenebilir "Son El" butonu
     scoreboard.js     Puan tablosu
 tests/                Node testleri

@@ -489,6 +489,9 @@ export function getSelectionMarks(room) {
   };
 }
 
+const SUMMARY_MS = 2800;            // El sonunda puan tablosunun ekranda kaldığı süre
+const RIFKI_EFFECT_EXTRA_MS = 1700; // Rıfkı finalinin el bittikten sonra süren kısmı
+
 // El bittiğinde yazılacak alanlar (seçen oyuncunun puanı 2x). extraRow puan tablosu satırına eklenir.
 export function buildHandFinishFields(room, rawPoints, extraRow = {}) {
   const mode = getMode(room);
@@ -513,7 +516,8 @@ export function buildHandFinishFields(room, rawPoints, extraRow = {}) {
   } else {
     fields.status = "round_summary";
     fields.nextHandNo = nextHandNo;
-    fields.summaryUntil = Date.now() + 2800;
+    // Rıfkı elinde puan tablosu, ceza efekti bittikten sonra açılır; süre o kadar uzar
+    fields.summaryUntil = Date.now() + SUMMARY_MS + (game.type === "rifki" ? RIFKI_EFFECT_EXTRA_MS : 0);
   }
   return fields;
 }
