@@ -46,6 +46,7 @@ js/
   ui/
     common.js         Bildirim, kart HTML'i, koltuk yerleşimi
     table.js          Masa ve oyuncu kutularının çizimi
+    table-background.js  Her elde değişen masa fotoğrafı
     animations.js     Biten elin şeffaflaşması, ceza kartlarının uçması
     last-trick.js     Sürüklenebilir "Son El" butonu
     scoreboard.js     Puan tablosu

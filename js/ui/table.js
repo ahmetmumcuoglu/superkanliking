@@ -14,6 +14,8 @@ import { renderGameSchedule } from "./schedule.js";
 import { isHandOpen, renderOpponentHand } from "./hand-fan.js";
 import { updateLastTrickWidget } from "./last-trick.js";
 import { renderScoreboard } from "./scoreboard.js";
+import { updateTableBackground } from "./table-background.js";
+import { updateTurnAlert } from "./turn-alert.js";
 import { maybePlayWinAnimation } from "./win-animation.js";
 
 export function renderSeatExtras(room, seatIdx) {
@@ -129,6 +131,7 @@ export function renderGameUI(room) {
   document.getElementById("hud-mode").textContent = mode.label;
   document.getElementById("hud-hand-no").textContent = `${Math.min(room.handNumber, totalHands)}/${totalHands}`;
 
+  updateTableBackground(room.handNumber);
   renderGameSchedule(room);
 
   const seatMap = getSeatMap();
@@ -138,6 +141,8 @@ export function renderGameUI(room) {
   const isDrafting = room.status === "draft_penalties" || room.status === "draft_trumps";
   const activeSeat = room.status === "playing" ? room.turnIndex
     : isDrafting ? Number(room.selectorIndex ?? 0) : null;
+  // Oyuncu başka sekmedeyken sıra ona gelirse sekme başlığı yanıp söner
+  updateTurnAlert(activeSeat === state.mySeatIndex);
 
   // Rakipler: ters kartlar masada; kartların hemen önünde aldıkları kartlar, isim kutusu
   // ise bunun yanında saat yönünde kaydırılmış (kuzey → doğuya, batı → kuzeye, doğu → güneye)
