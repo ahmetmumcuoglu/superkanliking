@@ -2,6 +2,7 @@
 // =========================================================
 import { TRICKS_PER_HAND, buildHandFinishFields, getMode, sortHand } from "./rules.js";
 import { state } from "./state.js";
+import { addEarlyFinishSnapshot } from "./undo.js";
 import { renderCardHTML, showToast } from "./ui/common.js";
 
 let lastClaimNoticeId = null; // Reddedilme bildirimini bir kez göstermek için
@@ -152,6 +153,7 @@ export async function voteClaim(accept) {
       if (!others.every(s => claim.votes[s] === true)) return room;
 
       // Herkes kabul etti: kalan tüm eller el açana yazılır ve el biter
+      addEarlyFinishSnapshot(room);
       const mode = getMode(room);
       const remaining = TRICKS_PER_HAND - getTricksPlayed(room);
       const game = room.currentGame;

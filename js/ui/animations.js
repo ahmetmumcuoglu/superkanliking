@@ -55,6 +55,13 @@ export function trackCompletedTrick(room) {
   return false;
 }
 
+// Geri almada: bekleyen uçuş/efekt iptal olur, aynı kartlar yeniden atılırsa baştan oynar
+export function resetTrickAnimations() {
+  completedTrickKey = null;
+  flyingPenaltyIds.clear();
+  Object.assign(flyingTrick, { key: null, seat: null });
+}
+
 export function animatePenaltyCards(penaltyCards, trick, winnerSeat, game = null, rifki = null) {
   const done = () => {
     penaltyCards.forEach(c => flyingPenaltyIds.delete(c.id));

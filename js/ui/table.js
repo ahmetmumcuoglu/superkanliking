@@ -9,6 +9,7 @@ import { updateManualFinishUI } from "../manual-finish.js";
 import { updateNewGameButton } from "../new-game.js";
 import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, getPlayableCardIds, getRemainingPenaltyCards, getTotalHands, isTrumpHand } from "../rules.js";
 import { state } from "../state.js";
+import { updateUndoUI } from "../undo.js";
 import { flyingPenaltyIds, flyingTrick, trackCompletedTrick } from "./animations.js";
 import { getSeatMap, renderCardHTML } from "./common.js";
 import { isRifkiFinaleActive, trackRifkiSlam } from "./penalty-effects.js";
@@ -244,6 +245,7 @@ export function renderGameUI(room) {
 
   updateModals(room);
   updateManualFinishUI(room);
+  updateUndoUI(room);
   updateClaimUI(room);
   updateLastTrickWidget(room);
 }

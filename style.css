@@ -1100,6 +1100,18 @@ html, body {
   cursor: pointer;
 }
 
+.undo-options {
+  display: grid;
+  gap: 8px;
+}
+
+.undo-option small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
 .option-btn:hover {
   background: #334155;
   border-color: var(--accent);

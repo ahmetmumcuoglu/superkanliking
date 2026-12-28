@@ -2,6 +2,7 @@
 // =========================================================
 import { getMode, getTotalHands } from "./rules.js";
 import { state } from "./state.js";
+import { addEarlyFinishSnapshot } from "./undo.js";
 import { showToast } from "./ui/common.js";
 
 let manualFinishHandNo = null; // Modal hangi el için açıldı
@@ -68,6 +69,7 @@ export async function confirmManualFinish() {
       if (!room) return room;
       if (room.status !== "playing" || room.handNumber !== expectedHandNo) return; // iptal
 
+      addEarlyFinishSnapshot(room);
       const game = room.currentGame || {};
       const mode = getMode(room);
       const scoreboard = [...(room.scoreboard || [])];

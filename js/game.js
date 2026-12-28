@@ -5,6 +5,7 @@
 import { buildHandFinishFields, computeTrickResult, dealHands, getFirstTrumpHand, getInitialTricksToPositive, findSeatByName, getMode, isTrumpHand, isTrumpPlayed, shuffleSeats, validateCardPlay } from "./rules.js";
 import { saveFinishedGame } from "./history.js";
 import { state } from "./state.js";
+import { buildUndoFields, handleUndoNotice } from "./undo.js";
 import { showScreen, showToast } from "./ui/common.js";
 import { renderGameUI } from "./ui/table.js";
 
@@ -32,6 +33,12 @@ export function syncMySeat(room) {
 
 export async function handleRoomUpdate(room) {
   syncMySeat(room);
+  handleUndoNotice(room);
+  // El sonu beklerken geri alındıysa bekleyen "sonraki el" zamanlayıcısı iptal edilir
+  if (room.status !== "round_summary" && window._roundSummaryTimer) {
+    clearTimeout(window._roundSummaryTimer);
+    window._roundSummaryTimer = null;
+  }
   const players = room.players || {};
   const playerCount = Object.keys(players).length;
 
@@ -243,7 +250,8 @@ export async function playCard(cardId) {
         trick: updatedTrick,
         heartBroken: nextHeartBroken,
         trumpBroken: nextTrumpBroken,
-        turnIndex: (state.mySeatIndex + 1) % 4
+        turnIndex: (state.mySeatIndex + 1) % 4,
+        ...(currentTrick.length === 0 ? buildUndoFields(room) : {})
       });
       return;
     }
@@ -272,8 +280,10 @@ export async function resolveTrick(room, updatedHand, trick) {
   setTimeout(async () => {
     // Bu arada el manuel bitirildiyse (veya durum değiştiyse) hiçbir şey yazma
     const latest = (await state.roomRef.once("value")).val();
+    // (geri alındıysa masadaki kartlar artık bu elin 4 kartı değildir)
+    const cardIds = list => (list || []).map(t => t.card.id).join();
     if (!latest || latest.status !== "playing" || latest.handNumber !== room.handNumber ||
-        latest.trickNumber !== room.trickNumber) {
+        latest.trickNumber !== room.trickNumber || cardIds(latest.trick) !== cardIds(trick)) {
       return;
     }
 
