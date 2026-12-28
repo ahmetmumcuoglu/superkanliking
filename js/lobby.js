@@ -9,13 +9,24 @@ import { DEFAULT_MODE_ID, MODES } from "./rules.js";
 import { state } from "./state.js";
 import { showToast } from "./ui/common.js";
 
+// Kullanılmamış bir oda numarası seçer: eski veya oynanan bir odanın üstüne yazılmaz
+async function pickFreeRoomCode() {
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    const snap = await db.ref(`rooms/${code}`).once("value");
+    if (!snap.exists()) return code;
+  }
+  return null;
+}
+
 export function initLobby() {
   document.getElementById("btn-create-room").addEventListener("click", async () => {
     const name = document.getElementById("player-name").value.trim();
     const mode = DEFAULT_MODE_ID;
     if (!name) return showToast("Lütfen oyuncu adını gir.");
 
-    const code = String(Math.floor(1000 + Math.random() * 9000));
+    const code = await pickFreeRoomCode();
+    if (!code) return showToast("Boş oda numarası bulunamadı, tekrar dene.");
     const initialData = {
       code,
       mode,

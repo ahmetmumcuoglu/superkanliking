@@ -42,6 +42,7 @@ js/
   game.js             Oyun akışı: dağıtım, kart atma, el toplama, ön hamle
   draft.js            Ceza ve koz sıralamasının seçimi
   claim.js            Koz ellerinde eli açma ve oylama
+  history.js          Biten oyunların kaydı ve galibiyet sayıları
   new-game.js         Biten oyundan sonra aynı odada yeni oyun
   manual-finish.js    Hatalı eli manuel bitirme
   ui/
@@ -50,10 +51,27 @@ js/
     table-background.js  Her elde değişen masa fotoğrafı
     animations.js     Biten elin şeffaflaşması, ceza kartlarının uçması
     penalty-effects.js   Rıfkı finalleri ve diğer ceza ellerinin efektleri
+    history.js        Lobideki "Geçmiş Oyunlar" penceresi
     last-trick.js     Sürüklenebilir "Son El" butonu
     scoreboard.js     Puan tablosu
 tests/                Node testleri
 ```
+
+## Geçmiş oyunlar için Firebase kuralı
+
+Biten oyunlar `history` altına yazılır. Firebase konsolunda Realtime Database → Rules içinde, `rules` bloğuna mevcut kurallara dokunmadan şu eklenmelidir (izin yoksa oyun çalışır ama geçmiş kaydedilmez):
+
+```json
+"history": {
+  ".read": true,
+  "$id": {
+    ".write": "!data.exists() && newData.exists()",
+    ".validate": "newData.hasChildren(['code', 'players', 'totals'])"
+  }
+}
+```
+
+Kayıtlar yalnızca eklenebilir; oyundan değiştirilemez veya silinemez.
 
 ## Yeni mod eklemek
 

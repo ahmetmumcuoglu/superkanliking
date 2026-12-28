@@ -43,6 +43,7 @@
           <button id="btn-join-room" class="btn secondary">Odaya Gir</button>
         </div>
       </div>
+      <button id="btn-open-history" class="btn secondary history-btn">Geçmiş Oyunlar</button>
     </div>
   </section>
 
@@ -141,6 +142,17 @@
       <div id="scoreboard-content"></div>
       <!-- Yalnızca oyun bitince görünür (js/new-game.js) -->
       <button id="btn-new-game" class="btn primary new-game-btn hidden">Yeni Oyun</button>
+    </div>
+  </div>
+
+  <!-- GEÇMİŞ OYUNLAR (lobi; js/ui/history.js) -->
+  <div id="history-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Geçmiş Oyunlar</h3>
+        <button id="btn-close-history" class="btn small danger">Kapat</button>
+      </div>
+      <div id="history-content"></div>
     </div>
   </div>
 

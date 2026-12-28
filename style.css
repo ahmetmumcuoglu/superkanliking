@@ -195,8 +195,47 @@ html, body {
   background: var(--accent-hover);
 }
 
-.new-game-btn {
+.new-game-btn,
+.history-btn {
   margin-top: 14px;
+}
+
+/* Geçmiş oyunlar penceresi */
+.history-heading {
+  margin: 4px 0 8px;
+  font-size: 0.9rem;
+  color: #fde68a;
+}
+
+.score-table + .history-heading {
+  margin-top: 18px;
+}
+
+.history-list {
+  list-style: none;
+  padding: 0;
+}
+
+.history-game {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.history-meta {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.history-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.85rem;
+}
+
+.history-scores .winner {
+  color: var(--accent);
 }
 
 .btn.secondary {

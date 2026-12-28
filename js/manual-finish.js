@@ -89,6 +89,7 @@ export async function confirmManualFinish() {
 
       if (nextHandNo > getTotalHands(mode)) {
         room.status = "finished";
+        room.finishedAt = Date.now();
       } else {
         room.status = "round_summary";
         room.nextHandNo = nextHandNo;

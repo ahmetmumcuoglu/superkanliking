@@ -3,6 +3,7 @@
 // Oda durumuna tepki, dağıtım, kart atma, el toplama ve ön hamle.
 // =========================================================
 import { buildHandFinishFields, computeTrickResult, dealHands, getFirstTrumpHand, getInitialTricksToPositive, findSeatByName, getMode, isTrumpHand, isTrumpPlayed, shuffleSeats, validateCardPlay } from "./rules.js";
+import { saveFinishedGame } from "./history.js";
 import { state } from "./state.js";
 import { showScreen, showToast } from "./ui/common.js";
 import { renderGameUI } from "./ui/table.js";
@@ -109,6 +110,7 @@ export async function handleRoomUpdate(room) {
   showScreen("game-screen");
   renderGameUI(room);
   tryPlayPremove(room);
+  saveFinishedGame(room);
 }
 
 export async function dealCardsAndStartSelection(room, handNumber, selectorIndex) {

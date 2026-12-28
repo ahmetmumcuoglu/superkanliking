@@ -537,6 +537,7 @@ export function buildHandFinishFields(room, rawPoints, extraRow = {}) {
   const fields = { scoreboard, trick: [], lastTrick: null, claim: null };
   if (nextHandNo > getTotalHands(mode)) {
     fields.status = "finished";
+    fields.finishedAt = Date.now();
   } else {
     fields.status = "round_summary";
     fields.nextHandNo = nextHandNo;
