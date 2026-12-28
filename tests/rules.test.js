@@ -147,6 +147,39 @@ describe("Kart atma kuralları", () => {
   });
 });
 
+describe("Büyük kartın altına ceza kartı atma zorunluluğu", () => {
+  const room = (trick, hand, type = "no_queens") => makeRoom({ currentGame: penaltyGame(type), turnIndex: trick.length, trick, hands: { [trick.length]: hand } });
+  const hand = [c("S", 12), c("S", 5), c("D", 12)];
+
+  test("Kız Almaz: papaz veya As yerdeyken aynı renkten kız varsa atmak zorunlu", () => {
+    for (const trick of [trickOf(c("S", 13)), trickOf(c("S", 14)), trickOf(c("S", 3), c("S", 13)), trickOf(c("S", 13), c("S", 14))]) {
+      const r = room(trick, hand);
+      assert.match(validateCardPlay(r, trick.length, c("S", 5)), /Maça Kızını \(Q\) atmalısın/);
+      assert.equal(validateCardPlay(r, trick.length, c("S", 12)), null);
+      assert.deepEqual([...getPlayableCardIds(r, trick.length)], ["S_12"], "yalnız kız vurgulanmalı");
+    }
+  });
+
+  test("Kız Almaz: büyük kart yoksa, başka renktense, kız elde yoksa veya başka oyundaysa zorunluluk yok", () => {
+    assert.equal(validateCardPlay(room(trickOf(c("S", 9)), hand), 1, c("S", 5)), null);
+    assert.equal(validateCardPlay(room(trickOf(c("S", 9), c("H", 13)), hand), 2, c("S", 5)), null);
+    assert.equal(validateCardPlay(room(trickOf(c("S", 13)), [c("S", 5), c("D", 12)]), 1, c("S", 5)), null);
+    assert.equal(validateCardPlay(room(trickOf(c("S", 13)), hand, "no_tricks"), 1, c("S", 5)), null);
+  });
+
+  test("Erkek Almaz: daha büyük kartın altına erkek atmak zorunlu", () => {
+    const ids = (trick, hand) => [...(getPlayableCardIds(room(trick, hand, "no_men"), trick.length) || ["serbest"])];
+    const jack = [c("S", 11), c("S", 5), c("D", 11)];
+    const king = [c("S", 13), c("S", 5)];
+    for (const rank of [12, 13, 14]) assert.deepEqual(ids(trickOf(c("S", rank)), jack), ["S_11"], `vale, yerde ${rank}`);
+    assert.deepEqual(ids(trickOf(c("S", 14)), king), ["S_13"], "As'ın altına papaz");
+    assert.deepEqual(ids(trickOf(c("S", 12)), king), ["serbest"], "papaz kızın üstünde: zorunlu değil");
+    assert.deepEqual(ids(trickOf(c("S", 10)), [c("S", 11), c("S", 5)]), ["serbest"], "vale eli alır: zorunlu değil");
+    assert.deepEqual(ids(trickOf(c("S", 14)), [...king, c("S", 11)]), ["S_13", "S_11"], "iki erkekten biri seçilebilir");
+    assert.match(validateCardPlay(room(trickOf(c("S", 14)), king, "no_men"), 1, c("S", 5)), /Maça Erkeğini \(J\/K\) atmalısın/);
+  });
+});
+
 describe("El sonucu ve puanlar", () => {
   test("Kupa Almaz: kupa başına -30, ceza kartları alana yazılır", () => {
     const room = makeRoom({ currentGame: penaltyGame("no_hearts") });

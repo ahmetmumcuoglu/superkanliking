@@ -42,6 +42,8 @@ export function fullDeck() {
 //   endsWhenTaken        Ceza kartı alınınca oyun hemen biter (Rıfkı)
 //   heartsLeadRestricted Kupa kırılmadan, elde başka renk varken kupayla başlanmaz
 //   mustDiscard          Yerdeki renk elde yoksa atılması zorunlu kart
+//   mustPlayUnder        Renge uyarken: elde, yerdeki en büyük karttan küçük (yani eli almayacak)
+//                        bir ceza kartı varsa ceza kartı atmak zorunlu
 //   showTricksWon        Oyuncu kutusunda "Alınan El" sayısı gösterilir
 //   trickPoints(trick, ctx)  Bir eli alanın aldığı puan; ctx = { points, trickNumber }
 // ---------------------------------------------------------
@@ -67,6 +69,10 @@ export const GAME_TYPES = {
       test: isMan,
       message: leadSuit => `Elinde ${SUIT_NAMES[leadSuit]} kalmadığı için çakarken elindeki Erkek (J/K) kartını atmalısın!`
     },
+    mustPlayUnder: {
+      test: isMan,
+      message: leadSuit => `Yerde daha büyük ${SUIT_NAMES[leadSuit]} var, elindeki ${SUIT_NAMES[leadSuit]} Erkeğini (J/K) atmalısın!`
+    },
     trickPoints: (trick, ctx) => trick.filter(t => isMan(t.card)).length * ctx.points
   },
   no_queens: {
@@ -77,6 +83,10 @@ export const GAME_TYPES = {
     mustDiscard: {
       test: isQueen,
       message: leadSuit => `Elinde ${SUIT_NAMES[leadSuit]} kalmadığı için çakarken elindeki Kız (Q) kartını atmalısın!`
+    },
+    mustPlayUnder: {
+      test: isQueen,
+      message: leadSuit => `Yerde daha büyük ${SUIT_NAMES[leadSuit]} var, elindeki ${SUIT_NAMES[leadSuit]} Kızını (Q) atmalısın!`
     },
     trickPoints: (trick, ctx) => trick.filter(t => isQueen(t.card)).length * ctx.points
   },
@@ -264,6 +274,13 @@ export function getCardRuleError(room, seatIndex, card) {
       if (hasHigherTrump && card.rank <= highestTrumpOnTable) {
         return "Koz oyununda yere ilk koz atıldığında elindeki daha büyük kozla yükseltmek zorundasın!";
       }
+    }
+
+    if (rules.mustPlayUnder) {
+      const { test, message } = rules.mustPlayUnder;
+      const highestOnTable = Math.max(...trick.filter(t => t.card.suit === leadSuit).map(t => t.card.rank));
+      const canGoUnder = myCards.some(c => c.suit === leadSuit && test(c) && c.rank < highestOnTable);
+      if (canGoUnder && !test(card)) return message(leadSuit);
     }
     return null;
   }
