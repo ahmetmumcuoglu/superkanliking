@@ -615,6 +615,38 @@ html, body {
   margin-top: calc(var(--small-h) * -0.72);
 }
 
+/* Üzerine gelinen ceza kartı, eldeki normal kart boyutunda görünür. Yalnız kartın görseli büyür
+   (fareyi yakalamaz) ve z-index karta değil görsele verilir: algılama alanı değişmediği için
+   üst üste binen kartlar arasında tek tek gezilebilir. */
+.taken-pile .pile-card:hover {
+  overflow: visible;
+}
+
+.taken-pile .pile-card:hover .card-art {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: var(--card-w);
+  height: var(--card-h);
+  transform: translate(-50%, -50%);
+  z-index: 30;
+  border-radius: 6.5% / 4.6%;
+  background: var(--card-bg);
+  box-shadow: 0 0 0 1px var(--card-edge), 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+/* Üstte aşağıya, altta yukarıya doğru büyür: ekran kenarında kesilmez */
+.seat-front-top .taken-pile .pile-card:hover .card-art {
+  top: 0;
+  transform: translate(-50%, 0);
+}
+
+.seat-front-bottom .taken-pile .pile-card:hover .card-art {
+  top: auto;
+  bottom: 0;
+  transform: translate(-50%, 0);
+}
+
 /* Koz elleri: her el 4 kartlık ters bir deste. Konumlar JS'te (layoutTrickStacks) küçük kart
    genişliği biriminde hesaplanır: --x/--y destenin merkezi, --w/--h alanın boyutu */
 .taken-tricks {
