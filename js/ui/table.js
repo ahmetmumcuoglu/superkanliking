@@ -6,6 +6,7 @@ import { updateClaimUI } from "../claim.js";
 import { openDraftPenaltyModal, openDraftTrumpModal } from "../draft.js";
 import { handleCardClick } from "../game.js";
 import { updateManualFinishUI } from "../manual-finish.js";
+import { updateNewGameButton } from "../new-game.js";
 import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, getPlayableCardIds, getRemainingPenaltyCards, getTotalHands, isTrumpHand } from "../rules.js";
 import { state } from "../state.js";
 import { flyingPenaltyIds, flyingTrick, trackCompletedTrick } from "./animations.js";
@@ -17,7 +18,7 @@ import { updateLastTrickWidget } from "./last-trick.js";
 import { renderScoreboard } from "./scoreboard.js";
 import { updateTableBackground } from "./table-background.js";
 import { updateTurnAlert } from "./turn-alert.js";
-import { maybePlayWinAnimation } from "./win-animation.js";
+import { maybePlayWinAnimation, stopWinAnimation } from "./win-animation.js";
 
 export function renderSeatExtras(room, seatIdx) {
   const game = room.currentGame;
@@ -247,9 +248,19 @@ export function renderGameUI(room) {
   updateLastTrickWidget(room);
 }
 
+let wasFinished = false;
+
 export function updateModals(room) {
   const modal = document.getElementById("selection-modal");
   const scoreboardModal = document.getElementById("scoreboard-modal");
+
+  updateNewGameButton(room);
+  // Yeni oyun başladı: biten oyunun tablosu ve kazanan ekranı herkeste kapanır
+  if (wasFinished && room.status !== "finished") {
+    scoreboardModal.classList.add("hidden");
+    stopWinAnimation();
+  }
+  wasFinished = room.status === "finished";
 
   if (room.status === "round_summary") {
     modal.classList.add("hidden");

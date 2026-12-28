@@ -42,6 +42,7 @@ js/
   game.js             Oyun akışı: dağıtım, kart atma, el toplama, ön hamle
   draft.js            Ceza ve koz sıralamasının seçimi
   claim.js            Koz ellerinde eli açma ve oylama
+  new-game.js         Biten oyundan sonra aynı odada yeni oyun
   manual-finish.js    Hatalı eli manuel bitirme
   ui/
     common.js         Bildirim, kart HTML'i, koltuk yerleşimi

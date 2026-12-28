@@ -252,7 +252,10 @@ let lastSlamKey = null;
 
 // Her çizimde çağrılır; K♥ masada ilk görüldüğünde bir kez oynar
 export function trackRifkiSlam(room) {
-  if (room.status !== "playing" || !hasRifki(room)) return;
+  if (room.status !== "playing" || !hasRifki(room)) {
+    lastSlamKey = null; // aynı odadaki sonraki oyunda aynı el numarası yeniden oynayabilsin
+    return;
+  }
   const key = `${room.code}#${room.handNumber}`;
   if (key === lastSlamKey) return;
   lastSlamKey = key;

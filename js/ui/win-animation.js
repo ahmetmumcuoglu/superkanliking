@@ -17,7 +17,7 @@ let running = null; // Çalışan animasyonun durumu
 
 // Oyun bittiğinde çağrılır; aynı oyun için bu tarayıcı oturumunda bir kez oynar
 export function maybePlayWinAnimation(room) {
-  const key = PLAYED_KEY_PREFIX + room.code + "." + (room.scoreboard || []).length;
+  const key = PLAYED_KEY_PREFIX + room.code + "." + (room.gameNo || 1) + "." + (room.scoreboard || []).length;
   try {
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, "1");

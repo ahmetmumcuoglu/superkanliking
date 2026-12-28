@@ -5,6 +5,7 @@
 import { initLobby } from "./lobby.js";
 import { initClaim } from "./claim.js";
 import { initManualFinish } from "./manual-finish.js";
+import { initNewGame } from "./new-game.js";
 import { initCardAssist } from "./ui/card-assist.js";
 import { initLastTrickWidget } from "./ui/last-trick.js";
 import { initScoreboard } from "./ui/scoreboard.js";
@@ -13,6 +14,7 @@ import { initGameSchedule } from "./ui/schedule.js";
 initLobby();
 initClaim();
 initManualFinish();
+initNewGame();
 initLastTrickWidget();
 initScoreboard();
 initGameSchedule();

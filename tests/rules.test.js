@@ -320,6 +320,28 @@ describe("Puan tablosu takip işaretleri", () => {
   });
 });
 
+describe("Yeni oyun", async () => {
+  const { buildNewGameRoom } = await import("../js/rules.js");
+
+  test("Aynı oyuncularla sıfırdan başlar, eski oyundan veri kalmaz", () => {
+    const old = makeRoom({
+      status: "finished", handNumber: 20, currentGame: trumpGame("S"), scoreboard: [{ points: [1, 2, 3, 4] }],
+      plannedPenalties: [{}], plannedTrumps: [{}], penaltyCounts: { rifki: 2 }, openHands: { 1: true }, claim: { id: "x" }
+    });
+    const next = buildNewGameRoom(old, dealHands());
+    assert.equal(next.status, "draft_penalties");
+    assert.equal(next.code, old.code);
+    assert.equal(next.handNumber, 1);
+    assert.equal(next.gameNo, 2);
+    assert.deepEqual(Object.values(next.players).map(p => p.name).sort(), ["A", "B", "C", "D"]);
+    assert.ok(Object.values(next.penaltyCounts).every(n => n === 0));
+    for (const key of ["scoreboard", "plannedPenalties", "plannedTrumps", "currentGame", "openHands", "claim"]) {
+      assert.equal(next[key], undefined, `${key} temizlenmeli`);
+    }
+    assert.equal(buildNewGameRoom({ ...old, gameNo: 2 }, {}).gameNo, 3);
+  });
+});
+
 describe("Oturma düzeni", async () => {
   const { shuffleSeats, findSeatByName } = await import("../js/rules.js");
   const { PLAYERS, seededRandom } = await import("./helpers.js");

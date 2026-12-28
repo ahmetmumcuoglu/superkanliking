@@ -445,6 +445,30 @@ export function shuffleSeats(players, random = Math.random) {
   return Object.fromEntries(list.map((p, i) => [i, p]));
 }
 
+// Biten oyunun odasını aynı oyuncularla yeni oyunun başına (ceza seçimi) döndürür.
+// Koltuklar her oyunun başındaki gibi yeniden karıştırılır; gameNo oyunları ayırt eder.
+export function buildNewGameRoom(room, hands, random = Math.random) {
+  return {
+    code: room.code,
+    mode: getMode(room).id,
+    gameNo: (room.gameNo || 1) + 1,
+    status: "draft_penalties",
+    players: shuffleSeats(room.players, random),
+    handNumber: 1,
+    dealerIndex: 0,
+    selectorIndex: 0,
+    turnIndex: 0,
+    penaltyCounts: Object.fromEntries(Object.keys(getMode(room).penaltyQuota).map(type => [type, 0])),
+    hands,
+    trickNumber: 1,
+    heartBroken: false,
+    trumpBroken: false,
+    handPoints: [0, 0, 0, 0],
+    tricksWon: [0, 0, 0, 0],
+    remainingToPositive: [0, 0, 0, 0]
+  };
+}
+
 // Oyuncunun (ada göre, büyük/küçük harf duyarsız) oturduğu koltuk; yoksa -1
 export function findSeatByName(players, name) {
   const target = String(name || "").toLowerCase();
