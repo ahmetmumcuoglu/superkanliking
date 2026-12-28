@@ -44,7 +44,7 @@ js/
   claim.js            Koz ellerinde eli açma ve oylama
   history.js          Biten oyunların kaydı ve galibiyet sayıları
   new-game.js         Biten oyundan sonra aynı odada yeni oyun
-  undo.js             Geri alma: tur başı kayıtları ve geri dönüş
+  undo.js             Geri alma: oyuncunun son kartından öncesine dönüş
   manual-finish.js    Hatalı eli manuel bitirme
   ui/
     common.js         Bildirim, kart HTML'i, koltuk yerleşimi

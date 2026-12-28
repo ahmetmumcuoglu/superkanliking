@@ -25,6 +25,13 @@ function fakeRoomRef(room) {
       ref.room = next;
       state.currentRoomData = next; // Firebase yerel yazmayı hemen dinleyicilere yansıtır
     },
+    async transaction(fn) {
+      const next = fn(structuredClone(ref.room));
+      if (next === undefined) return { committed: false };
+      ref.writes.push(next);
+      ref.room = state.currentRoomData = next;
+      return { committed: true };
+    },
     async once() { return { val: () => ref.room }; }
   };
   return ref;

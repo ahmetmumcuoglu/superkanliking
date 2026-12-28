@@ -197,6 +197,8 @@ export async function dealCardsAndStartSelection(room, handNumber, selectorIndex
 }
 
 
+const TABLE_CHANGED = "Masa bu arada değişti, kartın elinde kaldı.";
+
 export function handleCardClick(cardId) {
   if (state.isPlayingCard) return;
   const room = state.currentRoomData;
@@ -219,6 +221,24 @@ export function handleCardClick(cardId) {
 
   // Sıra bendeyse tek tıkla kartı at
   playCard(cardId);
+}
+
+// Alanları yalnızca masa hâlâ `expected` ile aynıysa yazar. Bu arada biri geri aldıysa, el
+// manuel bitirildiyse veya kart atıldıysa hiçbir şey yazmaz. "hands/2" gibi yollar desteklenir.
+async function commitIfTableUnchanged(expected, fields) {
+  const signature = r => JSON.stringify([r.status, r.handNumber, r.trickNumber, r.turnIndex ?? null, r.claim?.status === "pending", (r.trick || []).map(t => t.card.id)]);
+  const before = signature(expected);
+  const result = await state.roomRef.transaction(room => {
+    if (!room) return room;
+    if (signature(room) !== before) return; // iptal
+    const next = { ...room };
+    for (const [path, value] of Object.entries(fields)) {
+      const [key, child] = path.split("/");
+      next[key] = child ? { ...next[key], [child]: value } : value;
+    }
+    return next;
+  });
+  return result.committed;
 }
 
 export async function playCard(cardId) {
@@ -245,18 +265,22 @@ export async function playCard(cardId) {
     const nextTrumpBroken = Boolean(room.trumpBroken) || isTrumpPlayed(room.currentGame, [{ card }]);
 
     if (updatedTrick.length < 4) {
-      await state.roomRef.update({
+      const committed = await commitIfTableUnchanged(room, {
         [`hands/${state.mySeatIndex}`]: updatedHand,
         trick: updatedTrick,
         heartBroken: nextHeartBroken,
         trumpBroken: nextTrumpBroken,
         turnIndex: (state.mySeatIndex + 1) % 4,
-        ...(currentTrick.length === 0 ? buildUndoFields(room) : {})
+        ...buildUndoFields(room, state.mySeatIndex, card)
       });
+      if (!committed) showToast(TABLE_CHANGED);
       return;
     }
 
     await resolveTrick({ ...room, heartBroken: nextHeartBroken, trumpBroken: nextTrumpBroken }, updatedHand, updatedTrick);
+  } catch (err) {
+    console.error(err);
+    showToast("Kart atılamadı, bağlantını kontrol edip tekrar dene.");
   } finally {
     state.isPlayingCard = false;
   }
@@ -266,7 +290,7 @@ export async function resolveTrick(room, updatedHand, trick) {
   const result = computeTrickResult(room, trick);
   const { winner, handPoints, heartBroken, trumpBroken, remainingToPositive } = result;
 
-  await state.roomRef.update({
+  const committed = await commitIfTableUnchanged(room, {
     [`hands/${state.mySeatIndex}`]: updatedHand,
     trick,
     turnIndex: null, // El toplanırken kimse kart atamasın
@@ -274,42 +298,34 @@ export async function resolveTrick(room, updatedHand, trick) {
     trumpBroken,
     handPenaltyCards: result.handPenaltyCards,
     tricksWon: result.tricksWon,
-    remainingToPositive
+    remainingToPositive,
+    ...buildUndoFields(room, state.mySeatIndex, trick.at(-1).card)
   });
+  if (!committed) return showToast(TABLE_CHANGED);
 
-  setTimeout(async () => {
-    // Bu arada el manuel bitirildiyse (veya durum değiştiyse) hiçbir şey yazma
-    const latest = (await state.roomRef.once("value")).val();
-    // (geri alındıysa masadaki kartlar artık bu elin 4 kartı değildir)
-    const cardIds = list => (list || []).map(t => t.card.id).join();
-    if (!latest || latest.status !== "playing" || latest.handNumber !== room.handNumber ||
-        latest.trickNumber !== room.trickNumber || cardIds(latest.trick) !== cardIds(trick)) {
-      return;
-    }
-
-    if (result.endsHand) {
-      await finishHand({ ...room, heartBroken, remainingToPositive }, handPoints);
-    } else {
-      await state.roomRef.update({
-        trick: [],
-        lastTrick: trick,
-        trickNumber: room.trickNumber + 1,
-        turnIndex: winner.seat,
-        heartBroken,
-        trumpBroken,
-        handPoints,
-        remainingToPositive
-      });
-    }
+  setTimeout(() => {
+    // El toplanırken geri alındıysa veya manuel bitirildiyse masa değişmiştir, yazılmaz
+    const collected = { ...room, trick, turnIndex: null };
+    if (result.endsHand) return finishHand(collected, { ...room, heartBroken, remainingToPositive }, handPoints);
+    return commitIfTableUnchanged(collected, {
+      trick: [],
+      lastTrick: trick,
+      trickNumber: room.trickNumber + 1,
+      turnIndex: winner.seat,
+      heartBroken,
+      trumpBroken,
+      handPoints,
+      remainingToPositive
+    });
   }, 1100);
 }
 
 
-export async function finishHand(room, rawPoints) {
+export async function finishHand(collected, room, rawPoints) {
   state.selectedCardId = null;
   state.premoveCardId = null;
   state.isPlayingCard = false;
-  await state.roomRef.update(buildHandFinishFields(room, rawPoints));
+  await commitIfTableUnchanged(collected, buildHandFinishFields(room, rawPoints));
 }
 
 // Sıra bana geldiyse ön hamle kartını oyna; kural dışıysa iptal et
