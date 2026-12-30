@@ -18,14 +18,14 @@ test("Hepsi benim / Kapat kapat yalnız kendi seçtiği eli sayar", () => {
   assert.deepEqual(rank(r, "kapat_kapat"), [["A", -120]]);
 });
 
-test("Rıfkı: yiyen, kendi yiyen, yediren; tur kaydı yoksa yalnız yiyen sayılır", () => {
+test("Rıfkı: yiyen, kendi yiyen, yediren; tur kaydı yoksa yalnız yiyen puandan bulunur", () => {
   const log = (from, to) => ({ tricks: [{ seat: 3, points: 0 }, { seat: to, points: -320, rifkiFrom: from }] });
   const r = [game([
     hand("rifki", [0, -320, 0, 0], log(0, 1)), hand("no_queens+rifki", [0, -320, -400, 0], log(1, 1)),
     hand("rifki", [0, 0, -320, 0]), hand("no_queens+rifki", [0, 0, -720, 0]),
     { label: "Rıfkı (K♥)", selector: 0, points: [0, 0, -320, 0] }
   ])];
-  assert.deepEqual(rank(r, "rifkici"), [["B", 2], ["C", 2]]);
+  assert.deepEqual(rank(r, "rifkici"), [["C", 3], ["B", 2]]);
   assert.deepEqual(rank(r, "oz_rifkici"), [["B", 1]]);
   assert.deepEqual(rank(r, "rifki_avcisi"), [["A", 1]]);
 });
@@ -107,4 +107,13 @@ test("Çakıcı tüm ellerdeki çakmaları toplar, Sniper tek eldeki en fazlayı
   const r = [game([twice, once])];
   assert.deepEqual(rank(r, "cakici"), [["C", 3]]);
   assert.deepEqual(rank(r, "sniper"), [["C", 2]]);
+});
+
+test("Çift Ceza'da tur kaydı yoksa Rıfkı'yı yiyen puandan bulunur; elle girilen puandan bulunmaz", () => {
+  const cases = { "no_hearts+rifki": [-90, -380, 0, -270], "no_men+rifki": [-120, -380, 0, 0], "no_queens+rifki": [-200, -420, 0, -100],
+    "rifki+last_two": [-180, -500, 0, 0], "rifki+no_tricks": [-300, -370, 0, 0] };
+  for (const [type, points] of Object.entries(cases)) {
+    assert.deepEqual(rank([game([hand(type, points)])], "rifkici", "double_penalty"), [["B", 1]], type);
+    assert.deepEqual(rank([game([hand(type, points, { manual: true })])], "rifkici", "double_penalty"), [], type);
+  }
 });

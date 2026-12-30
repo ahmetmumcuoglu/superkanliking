@@ -18,13 +18,15 @@ const ownHands = (game, seat, isTrump) => game.hands.filter(h => h.selector === 
 const multiplier = (game, hand, seat) => (hand.selector === seat ? game.mode.selectorMultiplier : 1);
 
 // Bu elde K♥: { from: atan (bilinmiyorsa null), to: yiyen }; yoksa null
-function getRifki(hand) {
+function getRifki(hand, mode) {
   if (!hand.types.includes("rifki")) return null;
   const trick = hand.tricks.find(t => t.rifkiFrom != null);
   if (trick) return { from: trick.rifkiFrom, to: trick.seat };
-  // Tur kaydı yok: yalnız Rıfkı oynandıysa ceza yazılan oyuncu yemiştir
-  const eaters = [0, 1, 2, 3].filter(seat => hand.points[seat] < 0);
-  return hand.types.length === 1 && eaters.length === 1 ? { from: null, to: eaters[0] } : null;
+  // Tur kaydı yok, puandan bulunur: yalnız Rıfkı oynandıysa ceza yazılan oyuncu yemiştir. Çift Ceza'da
+  // Rıfkı'nın puanı diğer cezanınkine tam bölünmez, puanı bölünmeyen oyuncu yemiştir.
+  const other = hand.types.find(type => type !== "rifki");
+  const eaters = [0, 1, 2, 3].filter(seat => (other ? hand.points[seat] % mode.points[other] !== 0 : hand.points[seat] < 0));
+  return eaters.length === 1 && !(other && hand.manual) ? { from: null, to: eaters[0] } : null;
 }
 
 // Cezalar bittiğinde sonuncu olup oyunu artıda bitirdi mi (önce tüm cezaların oynandığı modlarda)
@@ -86,11 +88,11 @@ export const ACHIEVEMENTS = [
     values: (g, s) => fedCards(g, s, "no_hearts", isHeart) },
   // Rıfkı
   { id: "rifkici", category: "rifki", icon: "🧲", title: "Rıfkıcı", desc: "Rıfkı yeme sayısı", type: "sum",
-    values: (g, s) => g.hands.flatMap(h => countIf(getRifki(h)?.to === s)) },
+    values: (g, s) => g.hands.flatMap(h => countIf(getRifki(h, g.mode)?.to === s)) },
   { id: "oz_rifkici", category: "rifki", icon: "🪃", title: "ÖzRıfkıcı", desc: "Kendi Rıfkı'sını yeme sayısı", type: "sum",
-    values: (g, s) => g.hands.flatMap(h => { const r = getRifki(h); return countIf(r?.to === s && r.from === s); }) },
+    values: (g, s) => g.hands.flatMap(h => { const r = getRifki(h, g.mode); return countIf(r?.to === s && r.from === s); }) },
   { id: "rifki_avcisi", category: "rifki", icon: "🎯", title: "Rıfkı Avcısı", desc: "Rıfkı'yı başkasına yedirme sayısı", type: "sum",
-    values: (g, s) => g.hands.flatMap(h => { const r = getRifki(h); return countIf(r?.from === s && r.to !== s); }) },
+    values: (g, s) => g.hands.flatMap(h => { const r = getRifki(h, g.mode); return countIf(r?.from === s && r.to !== s); }) },
   // Kozlar
   { id: "hepsi_benim", category: "koz", icon: "💰", title: "Hepsi benim", desc: "Kendi seçtiği elde aldığı en fazla puan", type: "max",
     values: (g, s) => g.hands.filter(h => h.selector === s && h.points[s] > 0).map(h => h.points[s]) },
