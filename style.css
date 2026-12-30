@@ -402,40 +402,97 @@ html, body {
   background: var(--wood-dark);
 }
 
+/* Açık menü, el başındaki seçim penceresinin (50) üstünde durur */
+.top-bar.menu-open {
+  z-index: 51;
+}
+
 .top-left {
+  min-width: 0;
+}
+
+.top-right {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
 }
 
-.pill {
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid rgba(217, 179, 106, 0.28);
-  border-radius: 8px;
-  padding: 4px 8px;
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: #e2e8f0;
+/* Oynanan elin altındaki küçük bilgiler: El 3/20 · mod · oda */
+.hud-meta {
+  display: flex;
+  margin-top: 1px;
+  color: rgba(246, 234, 208, 0.65);
+  font-size: 0.72rem;
+  white-space: nowrap;
 }
 
-.pill strong {
-  color: var(--accent);
+.hud-meta span + span::before {
+  content: "·";
+  margin: 0 6px;
+}
+
+.hud-meta strong {
+  color: var(--cream);
+}
+
+.game-menu {
+  position: relative;
+}
+
+.game-menu-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 250px;
+  padding: 6px;
+  border: 1px solid var(--gold-soft);
+  border-radius: 12px;
+  background: var(--wood-dark);
+  color: var(--cream);
+  font-size: 0.85rem;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
 }
 
 .card-assist {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  cursor: pointer;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  white-space: nowrap;
 }
 
 .card-assist select {
-  border: 1px solid var(--border-subtle);
+  padding: 4px 6px;
+  border: 1px solid var(--gold-soft);
   border-radius: 6px;
-  padding: 2px 4px;
   font: inherit;
   cursor: pointer;
+}
+
+.game-menu-danger {
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-top: 1px solid rgba(217, 179, 106, 0.25);
+  background: none;
+  color: #fca5a5;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.game-menu-danger:hover {
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.game-menu-danger small {
+  display: block;
+  margin-top: 1px;
+  color: rgba(246, 234, 208, 0.6);
+  font-weight: 400;
 }
 
 /* Seçim penceresindeki önceki seçimler */
@@ -455,17 +512,28 @@ html, body {
 }
 
 .active-game-pill {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
-  font-family: inherit;
-  color: #fef3c7;
-  border-color: rgba(245, 158, 11, 0.55);
-  background: rgba(245, 158, 11, 0.14);
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffdf9e;
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.hud-game-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .active-game-pill .hud-caret {
   display: none;
+  flex: none;
   transition: transform 0.15s ease;
 }
 
@@ -478,7 +546,7 @@ html, body {
 }
 
 .active-game-pill.has-schedule:hover {
-  background: rgba(245, 158, 11, 0.24);
+  color: #fff1d0;
 }
 
 .active-game-pill[aria-expanded="true"] .hud-caret {
@@ -506,8 +574,8 @@ html, body {
   overflow-y: auto;
   padding: 10px;
   border-radius: 12px;
-  background: rgba(15, 23, 42, 0.98);
-  border: 1px solid var(--border-subtle);
+  background: var(--wood-dark);
+  border: 1px solid var(--gold-soft);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
   display: flex;
   flex-direction: column;
@@ -1484,7 +1552,7 @@ html, body {
     font-size: 0.68rem;
   }
 
-  /* Üst bar: bilgiler bir satırda, düğmeler altında */
+  /* Üst bar: üstte oynanan el ve bilgiler, altında eşit genişlikte düğmeler */
   .top-bar {
     flex-direction: column;
     align-items: stretch;
@@ -1492,24 +1560,26 @@ html, body {
     padding: 5px 8px;
   }
 
-  .top-left,
-  .top-right {
-    justify-content: center;
-    gap: 4px;
+  /* Uzun oyun adlarında (Çift Ceza) bilgiler alt satıra iner, ad kesilmez */
+  .top-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 10px;
   }
 
-  .top-bar .pill {
-    padding: 3px 6px;
-    font-size: 0.68rem;
-  }
+  .game-schedule { max-width: 100%; }
+  .active-game-pill { font-size: 0.95rem; }
+  .hud-meta { flex: none; font-size: 0.66rem; }
+  .hud-meta span + span::before { margin: 0 4px; }
+
+  .top-right { gap: 4px; }
+  .top-right > .btn { flex: 1 1 auto; }
 
   .top-bar .btn.small {
-    padding: 4px 9px;
+    padding: 5px 8px;
     font-size: 0.74rem;
-  }
-
-  .card-assist-label {
-    display: none;
   }
 
   /* Kapalı rakip elleri masanın kenarına doğru kayar, atılan kartlara yer açılır */
@@ -1614,8 +1684,8 @@ html, body {
   }
 
   /* Yan kartlar, isim kutularının tersine kayar: batıdaki aşağı, doğudaki yukarı */
-  .center-felt .slot-left { top: calc(var(--card-h) * 0.4); }
-  .center-felt .slot-right { top: calc(var(--card-h) * -0.4); }
+  .center-felt .slot-left { top: calc(var(--card-h) * 0.5); }
+  .center-felt .slot-right { top: calc(var(--card-h) * -0.5); }
 
   .slot-bottom {
     margin-bottom: 10px;
@@ -1631,11 +1701,6 @@ html, body {
   }
 
   .top-bar { padding: 3px 10px; }
-  .top-left,
-  .top-right { flex-wrap: nowrap; }
-  .top-bar .pill,
-  .top-bar .btn { white-space: nowrap; }
-  .card-assist-label { display: none; }
   .top-bar .btn.small { padding: 4px 9px; }
   .table-area { padding: calc(var(--rim) + 3px) calc(var(--rim) + 6px) 2px; gap: 2px; }
   .my-hand { min-height: 0; padding-top: 16px; }

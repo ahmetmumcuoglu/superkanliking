@@ -64,27 +64,38 @@
     <!-- Üst Bilgi Barı -->
     <header class="top-bar">
       <div class="top-left">
-        <span class="pill">Oda: <strong id="hud-room-code"></strong></span>
-        <span class="pill" id="hud-mode"></span>
-        <span class="pill">El: <strong id="hud-hand-no">1/20</strong></span>
         <div class="game-schedule">
-          <button type="button" id="hud-current-game" class="pill active-game-pill" aria-haspopup="true" aria-expanded="false" aria-controls="game-schedule-popover" disabled>
+          <button type="button" id="hud-current-game" class="active-game-pill" aria-haspopup="true" aria-expanded="false" aria-controls="game-schedule-popover" disabled>
             <span class="hud-game-text">Seçim Aşaması</span>
             <svg class="hud-caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5L5 6.5L8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <div id="game-schedule-popover" class="game-schedule-popover hidden" role="region" aria-label="Oyun sırası"></div>
         </div>
+        <div class="hud-meta">
+          <span>El <strong id="hud-hand-no">1/20</strong></span>
+          <span id="hud-mode"></span>
+          <span>Oda <strong id="hud-room-code"></strong></span>
+        </div>
       </div>
       <div class="top-right">
         <button id="btn-open-claim" class="btn small claim-btn hidden">Eli Aç</button>
         <button id="btn-undo" class="btn small hidden" title="Son attığın kartı (ve sonrasında atılanları) geri al">Geri Al</button>
-        <button id="btn-open-manual-finish" class="btn small danger hidden">Eli Bitir</button>
-        <label class="pill card-assist" title="Atabileceğin kartların vurgulanması">
-          <span class="card-assist-label">Kart Yardımı</span>
-          <select id="card-assist-select" aria-label="Kart Yardımı"></select>
-        </label>
-        <button id="btn-open-history-game" class="btn small" title="Geçmiş oyunlar ve achievementlar">Geçmiş</button>
         <button id="btn-open-scoreboard" class="btn small">Puan Tablosu</button>
+        <button id="btn-open-history-game" class="btn small" title="Geçmiş oyunlar ve achievementlar">Geçmiş</button>
+        <!-- Nadiren gerekenler (js/ui/game-menu.js) -->
+        <div id="game-menu" class="game-menu">
+          <button type="button" id="btn-game-menu" class="btn small" aria-label="Menü" title="Menü" aria-expanded="false" aria-controls="game-menu-popover">⋯</button>
+          <div id="game-menu-popover" class="game-menu-popover hidden">
+            <label class="card-assist" title="Atabileceğin kartların vurgulanması">
+              Kart Yardımı
+              <select id="card-assist-select"></select>
+            </label>
+            <button id="btn-open-manual-finish" class="game-menu-danger hidden">
+              Eli Bitir
+              <small>Hatalı eli puanları elle girerek kapat</small>
+            </button>
+          </div>
+        </div>
       </div>
     </header>
 

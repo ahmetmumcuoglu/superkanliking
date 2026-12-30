@@ -61,6 +61,7 @@ js/
     penalty-effects.js   Rıfkı finalleri ve diğer ceza ellerinin efektleri
     history.js        "Geçmiş Oyunlar" penceresi (lobi ve oyun içi)
     profile.js        Oyuncu profili penceresi
+    game-menu.js      Üst bardaki ⋯ menüsü (kart yardımı, eli bitir)
     last-trick.js     Sürüklenebilir "Son El" butonu
     scoreboard.js     Puan tablosu
 tests/                Node testleri
