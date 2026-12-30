@@ -493,7 +493,13 @@ export function computeTrickResult(room, trick) {
     if (taken >= countPenaltyCardsInDeck(rules)) endsHand = true;
   }
 
-  return { winner, trickPoints, handPoints, handPenaltyCards, tricksWon, remainingToPositive, heartBroken, trumpBroken, endsHand };
+  // Geçmiş kaydı için: eli kim, kaç puanla (çarpansız) aldı; Rıfkı düştüyse kim attı
+  const logEntry = { seat: winner.seat, points: trickPoints };
+  const rifki = getPenaltyTypes(game).includes("rifki") && trick.find(t => isRifki(t.card));
+  if (rifki) logEntry.rifkiFrom = rifki.seat;
+  const handLog = [...(room.handLog || []), logEntry];
+
+  return { winner, trickPoints, handPoints, handLog, handPenaltyCards, tricksWon, remainingToPositive, heartBroken, trumpBroken, endsHand };
 }
 
 // Koz oyununda bu elde (trick) koz atıldı mı (koz kırıldı mı)
@@ -682,7 +688,9 @@ export function buildHandStartFields(room, handNumber, selectorIndex, hands, gam
     nextHandNo: null,
     summaryUntil: null,
     claim: null,
-    openHands: null
+    openHands: null,
+    handLog: null,
+    handBluffs: null
   };
 }
 
@@ -763,6 +771,8 @@ export function buildHandFinishFields(room, rawPoints, extraRow = {}) {
     selectorIndex: game.selectorIndex,
     is2x: mult > 1,
     points: finalPoints,
+    ...(room.handLog ? { tricks: room.handLog } : {}),
+    ...(room.handBluffs ? { bluffs: room.handBluffs } : {}),
     ...extraRow
   });
 

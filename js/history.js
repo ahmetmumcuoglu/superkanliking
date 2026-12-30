@@ -14,9 +14,21 @@ export function buildHistoryRecord(room) {
     mode: getMode(room).id,
     finishedAt: room.finishedAt || 0, // 0: tarih tutulmadan önce bitmiş oyun
     players: [0, 1, 2, 3].map(i => room.players?.[i]?.name || "?"),
-    totals: getTotalScoreboardPoints(room)
+    totals: getTotalScoreboardPoints(room),
+    hands: (room.scoreboard || []).map(buildHandRecord)
   };
 }
+
+// Achievementlar bu ayrıntılardan hesaplanır (js/achievements.js). Olmayan alanlar hiç yazılmaz:
+// Firebase undefined kabul etmez.
+function buildHandRecord(row) {
+  const hand = { label: row.gameLabel, type: row.gameType, isTrump: row.isTrump, selector: row.selectorIndex,
+    points: row.points, manual: row.manual, claimedBy: row.claimedBy, tricks: row.tricks, bluffs: row.bluffs };
+  return Object.fromEntries(Object.entries(hand).filter(([, value]) => value != null));
+}
+
+// Aynı kişi ada göre tanınır (büyük/küçük harf fark etmez)
+export const getNameKey = name => name.trim().toLocaleLowerCase("tr");
 
 export function getHistoryId(room) {
   const names = [0, 1, 2, 3].map(i => room.players?.[i]?.name);
@@ -43,7 +55,7 @@ export function getPlayerStats(records) {
   for (const record of sortHistory(records)) {
     const winners = getWinnerSeats(record.totals);
     record.players.forEach((name, seat) => {
-      const key = name.trim().toLocaleLowerCase("tr");
+      const key = getNameKey(name);
       if (!stats.has(key)) stats.set(key, { name: name.trim(), games: 0, wins: 0 });
       const entry = stats.get(key);
       entry.games++;

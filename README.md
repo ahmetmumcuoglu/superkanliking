@@ -47,6 +47,7 @@ js/
   draft.js            Oyun seçimi: baştan sıralama veya el başında seçim
   claim.js            Koz ellerinde eli açma ve oylama
   history.js          Biten oyunların kaydı ve galibiyet sayıları
+  achievements.js     Geçmiş kayıtlarından mod bazında achievement hesapları
   new-game.js         Biten oyundan sonra aynı odada yeni oyun
   undo.js             Geri alma: oyuncunun son kartından öncesine dönüş
   manual-finish.js    Hatalı eli manuel bitirme

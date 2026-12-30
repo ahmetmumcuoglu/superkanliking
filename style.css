@@ -211,6 +211,63 @@ html, body {
   margin-top: 18px;
 }
 
+.history-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.history-tabs .btn.active {
+  background: var(--accent);
+  color: #0f172a;
+}
+
+.achievement-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.achievement {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: rgba(30, 41, 59, 0.55);
+}
+
+.achievement.empty {
+  opacity: 0.55;
+}
+
+.achievement-icon {
+  font-size: 1.3rem;
+}
+
+.achievement-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.achievement-desc {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.achievement-best {
+  margin: 3px 0;
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+
+.achievement-list + .history-heading {
+  margin-top: 18px;
+}
+
 .history-list {
   list-style: none;
   padding: 0;

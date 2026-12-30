@@ -146,6 +146,7 @@ export async function voteClaim(accept) {
 
       if (!accept) {
         claim.status = "rejected";
+        room.handBluffs = [...(room.handBluffs || []), claim.seat];
         return room;
       }
 
