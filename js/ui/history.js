@@ -3,7 +3,7 @@
 // Her mod için ayrı sekme: çıkma/batma tablosu, achievementlar ve biten oyunlar.
 // =========================================================
 import { db } from "../firebase.js";
-import { getAchievements } from "../achievements.js";
+import { ACHIEVEMENT_CATEGORIES, getAchievements } from "../achievements.js";
 import { MODES, getMode } from "../rules.js";
 import { getPlayerStats, isUp, sortHistory } from "../history.js";
 
@@ -14,7 +14,14 @@ const formatDate = ms => ms
   : "Tarih yok";
 
 function renderAchievementsHTML(records, modeId) {
-  return getAchievements(records, modeId).map(({ icon, title, desc, ranking }) => {
+  const all = getAchievements(records, modeId);
+  return ACHIEVEMENT_CATEGORIES.map(category => `
+    <h5 class="achievement-category">${category.title}</h5>
+    <ul class="achievement-list">${renderAchievementItemsHTML(all.filter(a => a.category === category.id))}</ul>`).join("");
+}
+
+function renderAchievementItemsHTML(achievements) {
+  return achievements.map(({ icon, title, desc, ranking }) => {
     const best = ranking[0]?.value;
     const leaders = ranking.filter(r => r.value === best);
     const others = ranking.filter(r => r.value !== best);
@@ -43,7 +50,7 @@ export function renderHistoryHTML(allRecords, modeId = null) {
   const records = allRecords.filter(r => getMode(r).id === activeId);
   const achievements = `
     <h4 class="history-heading">Achievementlar</h4>
-    <ul class="achievement-list">${renderAchievementsHTML(records, activeId)}</ul>`;
+    ${renderAchievementsHTML(records, activeId)}`;
   if (records.length === 0) return `${tabs}<p class="modal-desc">Bu modda henüz biten oyun yok. Biten oyunlar burada listelenir.</p>${achievements}`;
 
   const statsRows = getPlayerStats(records).map(p => `

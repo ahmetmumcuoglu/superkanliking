@@ -223,6 +223,12 @@ html, body {
   color: #0f172a;
 }
 
+.achievement-category {
+  margin: 12px 0 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
 .achievement-list {
   list-style: none;
   padding: 0;

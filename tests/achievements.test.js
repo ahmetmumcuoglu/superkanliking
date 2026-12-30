@@ -1,7 +1,7 @@
 // Achievementlar (js/achievements.js) ve geçmişe yazılan el ayrıntıları
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getAchievements } from "../js/achievements.js";
+import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENTS, getAchievements } from "../js/achievements.js";
 import { buildHistoryRecord } from "../js/history.js";
 import { buildHandFinishFields, computeTrickResult } from "../js/rules.js";
 import { c, makeRoom, penaltyGame } from "./helpers.js";
@@ -30,22 +30,22 @@ test("Rıfkı: yiyen, kendi yiyen, yediren; tur kaydı yoksa yalnız yiyen sayı
   assert.deepEqual(rank(r, "rifki_avcisi"), [["A", 1]]);
 });
 
-test("Çıkma, batma, dip; tam 0 ikisine de sayılmaz", () => {
+test("Çıkma, batma, King, dip; tam 0 ikisine de sayılmaz", () => {
   const r = [game([], [100, 0, -100, 0]), game([], [50, 0, -150, 100])];
   assert.deepEqual(rank(r, "cikma"), [["A", 2], ["D", 1]]);
   assert.deepEqual(rank(r, "batma"), [["C", 2]]);
+  assert.deepEqual(rank(r, "en_yuksek")[0], ["A", 100]);
   assert.deepEqual(rank(r, "en_dusuk")[0], ["C", -150]);
   assert.deepEqual(rank([game([hand("trump_S", [0, 0, 600, 0], { noStats: true })])], "koz_krali"), []);
 });
 
-test("Tertemiz, Koz Kralı (2x düşülür, elle bitirilen sayılmaz) ve Blöfçü", () => {
+test("Tertemiz, Koz Kralı (2x düşülür, elle bitirilen sayılmaz)", () => {
   const r = [game([
     hand("no_men", [0, 0, -480, 0]), hand("rifki", [0, -320, 0, 0]),
-    hand("trump_S", [500, 400, 0, 0], { bluffs: [1, 1, 0] }), hand("trump_S", [0, 0, 0, 1300], { manual: true })
+    hand("trump_S", [500, 400, 0, 0]), hand("trump_S", [0, 0, 0, 1300], { manual: true })
   ])];
   assert.deepEqual(rank(r, "tertemiz", "super_bloody"), [["A", 2], ["D", 2], ["B", 1], ["C", 1]]);
   assert.deepEqual(rank(r, "koz_krali", "super_bloody"), [["B", 8], ["A", 5]]);
-  assert.deepEqual(rank(r, "blofcu", "super_bloody"), [["B", 2], ["A", 1]]);
 });
 
 test("Dipten Dönüş yalnız Süper Kanlı'da", () => {
@@ -58,6 +58,7 @@ test("Seri tarih sırasıyla sayılır; oyuncu ada göre tanınır, oynamadığ�
   const win = (finishedAt, names, seat) => ({ finishedAt, players: names, totals: [0, 1, 2, 3].map(i => (i === seat ? 10 : -10)) });
   const r = [win(4, ["a", "B", "C", "D"], 0), win(1, players, 0), win(2, ["E", "B", "C", "D"], 1), win(3, players, 0), win(5, players, 1)];
   assert.deepEqual(rank(r, "seri"), [["A", 3], ["B", 1]]);
+  assert.deepEqual(rank(r, "serseri"), [["C", 5], ["D", 5], ["B", 2], ["A", 1], ["E", 1]]);
 });
 
 test("El biterken tur kaydı ve reddedilen iddialar geçmişe taşınır; undefined alan yazılmaz", () => {
@@ -70,4 +71,40 @@ test("El biterken tur kaydı ve reddedilen iddialar geçmişe taşınır; undefi
   assert.deepEqual(record.hands[0].bluffs, [2]);
   assert.deepEqual(record, JSON.parse(JSON.stringify(record)));
   assert.deepEqual(rank([record], "rifki_avcisi"), [["B", 1]]);
+});
+
+test("Her achievementın geçerli kategorisi var, kategoriler boş değil ve sıra kategorilere göre", () => {
+  const ids = ACHIEVEMENT_CATEGORIES.map(category => category.id);
+  const order = ACHIEVEMENTS.map(a => ids.indexOf(a.category));
+  assert.ok(!order.includes(-1));
+  assert.deepEqual([...new Set(order)], ids.map((_, i) => i));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+});
+
+test("Müebbet tek elde yenen en fazla cezadır, eli kimin seçtiği fark etmez; Kapat kapat yalnız kendi eli", () => {
+  const r = [game([hand("no_men", [-60, -120, 0, 0]), hand("rifki", [0, -320, 0, 0], { selector: 1 }), hand("trump_S", [0, 300, 0, 0])]), game([hand("no_men", [-200, 0, 0, 0])])];
+  assert.deepEqual(rank(r, "muebbet"), [["B", -320], ["A", -200]]);
+  assert.deepEqual(rank([game([hand("rifki", [0, -320, 0, 0])])], "muebbet"), [["B", -320]]);
+  assert.deepEqual(rank([game([hand("rifki", [0, -320, 0, 0])])], "kapat_kapat"), []);
+});
+
+test("Herifçi ve Aşkımsın başkasına yedirilen kartları yalnız kendi ceza elinde sayar", () => {
+  // A karo As'ı açar ve alır: B kupa Papaz, C kupa 2, D karo 3 atar
+  const played = { cards: "DAHKH2D3", left: ["", "", "", ""] };
+  const zero = [0, 0, 0, 0];
+  assert.deepEqual(rank([game([hand("no_hearts", zero, played)])], "askimsin"), [["B", 1], ["C", 1]]);
+  assert.deepEqual(rank([game([hand("no_hearts", zero, played)])], "herifci"), []);
+  assert.deepEqual(rank([game([hand("no_men+no_tricks", zero, played)])], "herifci"), [["B", 1]]);
+  // Kendi attığı kartı kendi alırsa sayılmaz
+  assert.deepEqual(rank([game([hand("no_men", zero, { cards: "DKD2D3D4" })])], "herifci"), []);
+});
+
+test("Çakıcı tüm ellerdeki çakmaları toplar, Sniper tek eldeki en fazlayı alır", () => {
+  // C iki kez çakar (karo, sonra kupa); ikinci elde bir kez
+  const zero = [0, 0, 0, 0];
+  const twice = hand("trump_S", zero, { cards: "DAD3S2D4C2C3C4C5H2S3H3H4", left: ["", "", "", ""] });
+  const once = hand("trump_S", zero, { cards: "DAD3S2D4", left: ["", "", "", ""] });
+  const r = [game([twice, once])];
+  assert.deepEqual(rank(r, "cakici"), [["C", 3]]);
+  assert.deepEqual(rank(r, "sniper"), [["C", 2]]);
 });
