@@ -12,11 +12,12 @@ import { state } from "../state.js";
 import { updateUndoUI } from "../undo.js";
 import { flyingPenaltyIds, flyingTrick, trackCompletedTrick } from "./animations.js";
 import { escapeHTML, getSeatMap, renderCardHTML, showToast, renderAvatarHTML, renderPlayerLink } from "./common.js";
+import { afterTableRender, beforeTableRender } from "./motion.js";
 import { isRifkiFinaleActive, trackRifkiSlam } from "./penalty-effects.js";
 import { renderGameSchedule } from "./schedule.js";
 import { isHandOpen, renderOpponentHand } from "./hand-fan.js";
 import { updateLastTrickWidget } from "./last-trick.js";
-import { renderScoreboard } from "./scoreboard.js";
+import { countUpTotals, renderScoreboard } from "./scoreboard.js";
 import { updateTableBackground } from "./table-background.js";
 import { updateTurnAlert } from "./turn-alert.js";
 import { maybePlayWinAnimation, stopWinAnimation } from "./win-animation.js";
@@ -142,6 +143,7 @@ export function renderRemainingPenaltiesBar(room) {
 
 
 export function renderGameUI(room) {
+  beforeTableRender(room);
   const players = room.players || {};
 
   document.getElementById("hud-room-code").textContent = room.code;
@@ -240,6 +242,9 @@ export function renderGameUI(room) {
   // Kartlar suitlere göre gruplanır; masada atılan kart varsa kurala uyan kartlar öne çıkar
   const playableIds = getPlayableCardIds(room, state.mySeatIndex, state.cardAssist);
   myHandEl.classList.toggle("has-playable", Boolean(playableIds));
+  // Dar ekranda kart aralığı bunlara göre daralır, elin tamamı görünür (style.css)
+  myHandEl.style.setProperty("--gaps", Math.max(1, myCards.length - 1));
+  myHandEl.style.setProperty("--suit-gaps", myCards.filter((c, i) => i > 0 && myCards[i - 1].suit !== c.suit).length);
   myHandEl.innerHTML = myCards
     .map((c, i) => {
       const classes = [];
@@ -257,6 +262,7 @@ export function renderGameUI(room) {
   updateUndoUI(room);
   updateClaimUI(room);
   updateLastTrickWidget(room);
+  afterTableRender(room);
 }
 
 let wasFinished = false;
@@ -299,8 +305,9 @@ export function updateModals(room) {
     }
     // Rıfkı finali oynarken tablo beklenir; final bitince ekran yeniden çizilir ve açılır
     if (isRifkiFinaleActive()) return;
-    renderScoreboard(room);
     scoreboardModal.classList.remove("hidden");
+    renderScoreboard(room);
+    countUpTotals(room);
     return;
   }
 
@@ -308,6 +315,7 @@ export function updateModals(room) {
     modal.classList.add("hidden");
     scoreboardModal.classList.remove("hidden");
     renderScoreboard(room);
+    countUpTotals(room);
     maybePlayWinAnimation(room); // Puan tablosunun üstünde; dokununca kapanır
     return;
   }

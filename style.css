@@ -628,6 +628,13 @@ html, body {
   cursor: pointer;
 }
 
+.card-assist input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 .game-menu-danger {
   width: 100%;
   padding: 9px 10px;
@@ -1302,6 +1309,11 @@ html, body {
   overflow-x: auto;
 }
 
+/* Dağıtım sürerken (js/ui/motion.js) ortadan gelen kartlar kesilmesin */
+.my-hand.dealing {
+  overflow: visible;
+}
+
 /* Kart yüzü js/ui/card-art.js içindeki SVG'dir; boyutu yalnızca CSS belirler */
 .card {
   position: relative;
@@ -1897,12 +1909,18 @@ html, body {
     padding-top: 18px;
   }
 
+  /* Aralık, elin tamamı ekrana sığacak kadar daralır; kart azaldıkça 34px'e kadar açılır */
+  .my-hand {
+    --suit-gap: 10px;
+    --step: min(34px, calc((100vw - 22px - var(--card-w) - var(--suit-gaps, 3) * var(--suit-gap)) / var(--gaps, 12)));
+  }
+
   .my-hand .card {
-    margin-left: -38px;
+    margin-left: calc(var(--step) - var(--card-w));
   }
 
   .my-hand .card.suit-start {
-    margin-left: -20px;
+    margin-left: calc(var(--step) - var(--card-w) + var(--suit-gap));
   }
 
   .modal {
@@ -2495,6 +2513,7 @@ html, body {
 }
 
 /* K♥'in kopyası masaya çarpana kadar asıl kart görünmez */
+.trick-slot.arriving .card,
 .trick-slot.slam-pending .card {
   visibility: hidden;
 }

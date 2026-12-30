@@ -4,6 +4,9 @@
 // "Sıra sende!" ile asıl başlık arasında yanıp söner. Oyuncu sekmeye dönünce
 // veya sıra başkasına geçince durur.
 // =========================================================
+import { state } from "../state.js";
+import { playSound } from "./sound.js";
+
 const BLINK_MS = 1000;
 const ALERT_TITLE = "🔔 Sıra sende!";
 
@@ -56,5 +59,7 @@ export function updateTurnAlert(isMyTurnNow) {
   const becameMyTurn = isMyTurnNow && !myTurn;
   myTurn = isMyTurnNow;
   if (!myTurn) return stopBlink();
-  if (becameMyTurn) refresh();
+  if (!becameMyTurn) return;
+  refresh();
+  if (!state.premoveCardId) playSound("turn"); // ön hamle varsa kart zaten kendiliğinden atılır
 }

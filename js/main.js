@@ -14,6 +14,7 @@ import { initHistory } from "./ui/history.js";
 import { initLastTrickWidget } from "./ui/last-trick.js";
 import { initProfile } from "./ui/profile.js";
 import { initScoreboard } from "./ui/scoreboard.js";
+import { initSound } from "./ui/sound.js";
 import { initGameSchedule } from "./ui/schedule.js";
 
 initLobby();
@@ -27,5 +28,6 @@ initLastTrickWidget();
 initScoreboard();
 initGameSchedule();
 initCardAssist();
+initSound();
 initGameMenu();
 initModals();

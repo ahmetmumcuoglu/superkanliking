@@ -3,6 +3,7 @@
 // Puan tablosu butonlarını bağlar
 import { getMode, getSelectionMarks, isTrumpRow } from "../rules.js";
 import { state } from "../state.js";
+import { prefersReducedMotion } from "./penalty-effects.js";
 import { escapeHTML, renderAvatarHTML, renderSelectionMarksHTML } from "./common.js";
 
 export function initScoreboard() {
@@ -80,9 +81,40 @@ export function renderScoreboard(room) {
       <tbody>
         <tr>
           <td class="grand-label">GENEL TOPLAM</td>
-          ${[0, 1, 2, 3].map(i => `<td class="${signClass(grandTotals[i])}"><span class="grand-name">${nameOf(i)}</span>${grandTotals[i]}</td>`).join("")}
+          ${[0, 1, 2, 3].map(i => `<td class="${signClass(grandTotals[i])}"><span class="grand-name">${nameOf(i)}</span><span class="grand-value">${grandTotals[i]}</span></td>`).join("")}
         </tr>
       </tbody>
     </table>
   `;
+}
+
+// El sonunda açılan tabloda genel toplamlar, bu elin puanı eklenmeden önceki değerden sayarak değişir.
+// Oda bu sırada güncellenirse tablo yeniden çizilir, sayım kaldığı yerden sürer.
+const COUNT_MS = 900;
+let countKey = null;
+let countStart = 0;
+
+export function countUpTotals(room) {
+  const board = room.scoreboard || [];
+  if (!board.length || prefersReducedMotion()) return;
+  const key = `${room.code}|${room.gameNo || 1}|${board.length}`;
+  const isNew = key !== countKey;
+  if (isNew) {
+    countKey = key;
+    countStart = performance.now();
+  }
+  const to = [0, 1, 2, 3].map(i => board.reduce((t, row) => t + (row.points?.[i] || 0), 0));
+  const from = to.map((total, i) => total - (board.at(-1).points?.[i] || 0));
+
+  const step = () => {
+    if (key !== countKey) return; // başka bir elin sayımı başladı
+    const p = Math.min(1, Math.max(0, (performance.now() - countStart) / COUNT_MS));
+    const eased = 1 - (1 - p) ** 3;
+    document.querySelectorAll(".score-grand-total .grand-value").forEach((el, i) => {
+      // Puanlar onun katıdır; sayarken de öyle görünür
+      el.textContent = p === 1 ? to[i] : Math.round((from[i] + (to[i] - from[i]) * eased) / 10) * 10;
+    });
+    if (p < 1 && isNew) requestAnimationFrame(step);
+  };
+  step();
 }

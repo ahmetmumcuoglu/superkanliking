@@ -4,6 +4,7 @@ import { getMode, getTrickPenaltyCards, getTrickPenaltyHits, getTrickWinner } fr
 import { state } from "../state.js";
 import { getSeatPosition } from "./common.js";
 import { getRifkiScenario, playPenaltyBurst, playRifkiFinale, reserveRifkiFinale } from "./penalty-effects.js";
+import { playSound } from "./sound.js";
 import { renderGameUI } from "./table.js";
 
 export const TRICK_SHOW_MS = 500;   // 4. kart atıldıktan sonra kartların net göründüğü süre
@@ -51,6 +52,7 @@ export function trackCompletedTrick(room) {
     document.querySelectorAll(".center-felt .trick-slot").forEach(slot => {
       if (slot.querySelector(".card")) slot.classList.add("finished");
     });
+    if (!document.hidden) playSound("take");
     animatePenaltyCards(penaltyCards, trick, winner.seat, hits, rifki);
   }, TRICK_SHOW_MS);
 

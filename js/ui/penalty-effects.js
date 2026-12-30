@@ -62,7 +62,7 @@ export function getRifkiTitle(scenario, viewerSeat) {
 // ---------------------------------------------------------
 // ORTAK ARAÇLAR
 // ---------------------------------------------------------
-function prefersReducedMotion() {
+export function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
