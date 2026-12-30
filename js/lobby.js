@@ -5,9 +5,10 @@
 // Lobi butonlarını bağlar
 import { db } from "./firebase.js";
 import { handleRoomUpdate, watchOnline } from "./game.js";
+import { PLAYERS, getNameKey } from "./players.js";
 import { DEFAULT_MODE_ID, MODES } from "./rules.js";
 import { state } from "./state.js";
-import { showToast } from "./ui/common.js";
+import { escapeHTML, renderAvatarHTML, showToast } from "./ui/common.js";
 
 // Kullanılmamış bir oda numarası seçer: eski veya oynanan bir odanın üstüne yazılmaz
 async function pickFreeRoomCode() {
@@ -19,28 +20,70 @@ async function pickFreeRoomCode() {
   return null;
 }
 
-// Mod seçimi: seçenekler ve açıklama MODES'tan gelir, son seçim tarayıcıda saklanır
-function initModeSelect() {
-  const select = document.getElementById("mode-select");
-  const note = document.getElementById("mode-note");
-  select.innerHTML = Object.values(MODES).map(m => `<option value="${m.id}">${m.label}</option>`).join("");
-  const saved = localStorage.getItem("gameMode");
-  select.value = MODES[saved] ? saved : DEFAULT_MODE_ID;
-  const showNote = () => { note.textContent = MODES[select.value].summary; };
-  select.addEventListener("change", () => {
-    localStorage.setItem("gameMode", select.value);
-    showNote();
-  });
-  showNote();
+// Son seçim bu tarayıcıda saklanır (gizli sekmede saklanamayabilir)
+function remember(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* seçim yalnız bu açılışta geçerli olur */ }
+}
+function recall(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
 }
 
+// Mod kartları MODES'tan gelir
+function initModePicker() {
+  const picker = document.getElementById("mode-picker");
+  const saved = recall("gameMode");
+  const selected = MODES[saved] ? saved : DEFAULT_MODE_ID;
+  picker.innerHTML = Object.values(MODES).map(m => `
+    <label class="mode-card">
+      <input type="radio" name="game-mode" value="${m.id}" ${m.id === selected ? "checked" : ""} />
+      <strong>${m.label}</strong>
+      <span>${m.summary}</span>
+    </label>`).join("");
+  picker.addEventListener("change", e => remember("gameMode", e.target.value));
+}
+
+const getSelectedMode = () => document.querySelector('input[name="game-mode"]:checked').value;
+
+// Sabit oyuncular avatarına dokunarak girer; misafir adını yazar
+const GUEST = "guest";
+function initPlayerPicker() {
+  const picker = document.getElementById("player-picker");
+  const guestInput = document.getElementById("player-name");
+  const saved = recall("playerName");
+  const option = (value, avatar, label) => `
+    <label class="player-option">
+      <input type="radio" name="player" value="${escapeHTML(value)}" ${value === saved ? "checked" : ""} />
+      <span class="player-option-avatar">${avatar}</span>
+      <span>${escapeHTML(label)}</span>
+    </label>`;
+  picker.innerHTML = PLAYERS.map(p => option(p.name, renderAvatarHTML(p.name), p.name)).join("") +
+    option(GUEST, `<span class="avatar" aria-hidden="true">+</span>`, "Misafir");
+  const showGuestInput = () => guestInput.classList.toggle("hidden", getSelectedPlayer() !== GUEST);
+  picker.addEventListener("change", e => {
+    remember("playerName", e.target.value);
+    showGuestInput();
+    if (e.target.value === GUEST) guestInput.focus();
+  });
+  showGuestInput();
+}
+
+const getSelectedPlayer = () => document.querySelector('input[name="player"]:checked')?.value;
+
+function getChosenName() {
+  const selected = getSelectedPlayer();
+  return selected === GUEST ? document.getElementById("player-name").value.trim() : selected || "";
+}
+
+let confirmedSeat = null; // Bağlı görünen oyuncunun yerine geçmek için ikinci dokunuş beklenir
+
 export function initLobby() {
-  initModeSelect();
+  initModePicker();
+  initPlayerPicker();
 
   document.getElementById("btn-create-room").addEventListener("click", async () => {
-    const name = document.getElementById("player-name").value.trim();
-    const mode = document.getElementById("mode-select").value;
-    if (!name) return showToast("Lütfen oyuncu adını gir.");
+    const name = getChosenName();
+    const mode = getSelectedMode();
+    if (!name) return showToast("Önce kim olduğunu seç.");
 
     const code = await pickFreeRoomCode();
     if (!code) return showToast("Boş oda numarası bulunamadı, tekrar dene.");
@@ -78,10 +121,12 @@ export function initLobby() {
     connectToRoom(code, 0, name);
   });
 
-  document.getElementById("btn-join-room").addEventListener("click", async () => {
-    const name = document.getElementById("player-name").value.trim();
+  document.getElementById("join-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = getChosenName();
     const code = document.getElementById("room-code-input").value.trim();
-    if (!name || !code) return showToast("Oyuncu adı ve oda numarası gerekli.");
+    if (!name) return showToast("Önce kim olduğunu seç.");
+    if (!code) return showToast("Oda numarasını yaz.");
 
     const snap = await db.ref(`rooms/${code}`).once("value");
     if (!snap.exists()) return showToast("Bu numaraya ait oda bulunamadı.");
@@ -90,7 +135,13 @@ export function initLobby() {
     const players = room.players || {};
 
     for (let i = 0; i < 4; i++) {
-      if (players[i] && players[i].name.toLowerCase() === name.toLowerCase()) {
+      // Takma adla (örn. Karpuz) oturmuş oyuncu da kendi avatarıyla geri dönebilir
+      if (players[i] && getNameKey(players[i].name) === getNameKey(name)) {
+        const seatId = `${code}-${i}`;
+        if (players[i].online && confirmedSeat !== seatId) {
+          confirmedSeat = seatId;
+          return showToast(`${players[i].name} bu odada bağlı görünüyor. O sensen tekrar "Gir"e bas.`);
+        }
         await db.ref(`rooms/${code}/players/${i}/online`).set(true);
         return connectToRoom(code, i, players[i].name);
       }

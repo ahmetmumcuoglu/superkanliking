@@ -6,7 +6,7 @@ import { buildHandFinishFields, buildHandStartFields, computeTrickResult, dealHa
 import { saveFinishedGame } from "./history.js";
 import { state } from "./state.js";
 import { buildUndoFields, handleUndoNotice } from "./undo.js";
-import { showScreen, showToast } from "./ui/common.js";
+import { escapeHTML, renderAvatarHTML, showScreen, showToast } from "./ui/common.js";
 import { renderGameUI } from "./ui/table.js";
 
 // Kendi koltuğumun online bayrağını bağlantı kopunca false yapacak şekilde ayarlar
@@ -47,14 +47,13 @@ export async function handleRoomUpdate(room) {
     document.getElementById("display-room-code").textContent = room.code;
     document.getElementById("display-room-mode").textContent = getMode(room).label;
 
-    const slotsEl = document.getElementById("waiting-players");
-    slotsEl.innerHTML = "";
-    for (let i = 0; i < 4; i++) {
-      const p = players[i];
-      slotsEl.innerHTML += `<div class="slot-item ${p ? "filled" : ""}">
-        ${p ? `${i + 1}. ${p.name}` : `${i + 1}. Koltuk Bekleniyor...`}
+    document.getElementById("waiting-players").innerHTML = [0, 1, 2, 3].map(i => {
+      const name = players[i]?.name;
+      return `<div class="slot-item ${name ? "filled" : ""}">
+        <span class="slot-avatar">${name ? renderAvatarHTML(name) : ""}</span>
+        <span>${name ? escapeHTML(name) : "Bekleniyor"}</span>
       </div>`;
-    }
+    }).join("");
 
     if (playerCount === 4 && state.mySeatIndex === 0) {
       const hands = dealHands();

@@ -19,43 +19,44 @@
   <!-- 1. LOBİ EKRANI -->
   <section id="lobby-screen" class="screen active">
     <div class="lobby-card">
+      <svg class="lobby-crown" viewBox="0 0 64 40" aria-hidden="true"><path d="M6 34 L2 9 L18 21 L32 3 L46 21 L62 9 L58 34 Z" /><rect x="6" y="35" width="52" height="4" rx="1.5" /></svg>
       <h1>KING</h1>
       <p class="subtitle">4 Kişilik Özel Masa</p>
 
-      <div class="form-group">
-        <label for="player-name">Oyuncu Adın</label>
-        <input type="text" id="player-name" maxlength="14" placeholder="Örn: Ahmet" />
+      <!-- Oyuncular ve modlar js/lobby.js'te çizilir -->
+      <fieldset class="lobby-group">
+        <legend>Kimsin?</legend>
+        <div id="player-picker" class="player-picker"></div>
+        <input type="text" id="player-name" class="lobby-input hidden" maxlength="14" placeholder="Misafir adı" aria-label="Misafir adı" />
+      </fieldset>
+
+      <form id="join-form" class="lobby-box">
+        <h2>Odaya Gir</h2>
+        <div class="join-row">
+          <input type="text" id="room-code-input" class="lobby-input" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="Oda numarası" aria-label="Oda numarası" />
+          <button id="btn-join-room" class="btn primary">Gir</button>
+        </div>
+        <p class="hint">Oyundan koptuysan aynı oyuncu ve oda numarasıyla geri dönebilirsin.</p>
+      </form>
+
+      <div class="lobby-box">
+        <h2>Yeni Oda Kur</h2>
+        <div id="mode-picker" class="mode-picker" role="radiogroup" aria-label="Oyun modu"></div>
+        <button id="btn-create-room" class="btn gold-outline">Oda Oluştur</button>
       </div>
 
-      <div class="lobby-split">
-        <!-- Oda Kur -->
-        <div class="lobby-box">
-          <h3>Yeni Oda Kur</h3>
-          <label for="mode-select">Oyun Modu</label>
-          <select id="mode-select"></select>
-          <p id="mode-note" class="mode-note"></p>
-          <button id="btn-create-room" class="btn primary">Oda Oluştur</button>
-        </div>
-
-        <!-- Odaya Katıl / Yeniden Bağlan -->
-        <div class="lobby-box">
-          <h3>Odaya Katıl / Dön</h3>
-          <label for="room-code-input">Oda Numarası</label>
-          <input type="text" id="room-code-input" maxlength="6" placeholder="Örn: 4821" />
-          <button id="btn-join-room" class="btn secondary">Odaya Gir</button>
-        </div>
-      </div>
-      <button id="btn-open-history" class="btn secondary history-btn">Geçmiş Oyunlar</button>
+      <button id="btn-open-history" class="btn history-btn">Geçmiş Oyunlar ve Achievementlar</button>
     </div>
   </section>
 
   <!-- 2. BEKLEME ODASI -->
   <section id="waiting-screen" class="screen">
     <div class="lobby-card">
-      <h2>Oda Kodu: <span id="display-room-code" class="badge">----</span></h2>
-      <p id="display-room-mode" class="subtitle"></p>
+      <p class="subtitle">Oda Numarası</p>
+      <h2 id="display-room-code" class="room-code">----</h2>
+      <p id="display-room-mode" class="room-mode"></p>
       <div id="waiting-players" class="player-slots"></div>
-      <p class="hint">4 oyuncu tamamlandığında oyun otomatik başlayacaktır. Bağlantısı kopan oyuncu aynı isim ve oda koduyla geri dönebilir.</p>
+      <p class="hint">4 oyuncu tamamlanınca oyun kendiliğinden başlar. Bağlantısı kopan oyuncu aynı oyuncu ve oda numarasıyla geri dönebilir.</p>
     </div>
   </section>
 
