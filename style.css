@@ -1071,6 +1071,11 @@ html, body {
   z-index: 50;
 }
 
+/* Oyun içinde açıkken el başındaki seçim penceresi ve puan tablosu altında kalır */
+#history-modal {
+  z-index: 51;
+}
+
 /* El başında oyun seçimi: pencere üstte durur, oyuncunun eli ve üst bar açık kalır */
 .modal.beside-hand {
   --top-gap: 64px;
@@ -1793,10 +1798,6 @@ html, body {
   .fan-card.flipping {
     animation: none;
   }
-}
-
-.trump-caller {
-  color: #fde68a;
 }
 
 .claim-tag {

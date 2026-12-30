@@ -57,7 +57,7 @@ js/
     table-background.js  Her elde değişen masa fotoğrafı
     animations.js     Biten elin şeffaflaşması, ceza kartlarının uçması
     penalty-effects.js   Rıfkı finalleri ve diğer ceza ellerinin efektleri
-    history.js        Lobideki "Geçmiş Oyunlar" penceresi
+    history.js        "Geçmiş Oyunlar" penceresi (lobi ve oyun içi)
     last-trick.js     Sürüklenebilir "Son El" butonu
     scoreboard.js     Puan tablosu
 tests/                Node testleri

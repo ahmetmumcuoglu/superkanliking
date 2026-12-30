@@ -1,5 +1,5 @@
 // =========================================================
-// GEÇMİŞ OYUNLAR PENCERESİ (lobi)
+// GEÇMİŞ OYUNLAR PENCERESİ (lobi ve oyun içi üst bar)
 // Her mod için ayrı sekme: çıkma/batma tablosu, achievementlar ve biten oyunlar.
 // =========================================================
 import { db } from "../firebase.js";
@@ -85,7 +85,7 @@ export function initHistory() {
     if (tab) content.innerHTML = renderHistoryHTML(records, tab.dataset.historyMode);
   });
 
-  document.getElementById("btn-open-history").addEventListener("click", async () => {
+  const open = async () => {
     content.innerHTML = `<p class="modal-desc">Yükleniyor...</p>`;
     modal.classList.remove("hidden");
     try {
@@ -96,6 +96,8 @@ export function initHistory() {
       console.error(err);
       content.innerHTML = `<p class="modal-desc">Geçmiş oyunlar okunamadı. Bağlantını kontrol edip tekrar dene.</p>`;
     }
-  });
+  };
+  document.getElementById("btn-open-history").addEventListener("click", open);
+  document.getElementById("btn-open-history-game").addEventListener("click", open);
   document.getElementById("btn-close-history").addEventListener("click", () => modal.classList.add("hidden"));
 }
