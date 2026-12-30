@@ -50,6 +50,7 @@ export function packSnapshot(room) {
     remainingToPositive: room.remainingToPositive || [0, 0, 0, 0],
     openHands: room.openHands || null,
     handLog: room.handLog || null,
+    handCards: room.handCards || null,
     handBluffs: room.handBluffs || null,
     boardLength: (room.scoreboard || []).length
   });
@@ -119,6 +120,7 @@ export function applyUndo(room, key) {
     lastTrick: snap.lastTrick.length ? unpackTrick(snap.lastTrick) : null,
     handPenaltyCards: mapSeats(seat => snap.handPenaltyCards[seat].map(unpackCard)),
     handLog: snap.handLog || null,
+    handCards: snap.handCards || null,
     handBluffs: snap.handBluffs || null,
     scoreboard: (room.scoreboard || []).slice(0, boardLength),
     // Ceza ellerine dönülürse koz seçimi, cezalar bitince baştan yapılır

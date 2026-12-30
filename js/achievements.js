@@ -7,9 +7,9 @@
 //   values  (game, seat) => bir oyundan gelen değerler. game: { totals, winners, hands, mode }
 //   modes   Yalnız bu koşulu sağlayan modlarda gösterilir (yoksa hepsinde)
 // Geçmişe eskiden yazılmış veya elle bitirilmiş ellerde tur kaydı yoktur; bu ellerden yalnızca
-// puandan kesin anlaşılanlar sayılır.
+// puandan kesin anlaşılanlar sayılır. Karta bağlı olanlar yalnız kart kaydı olan ellerden hesaplanır.
 // =========================================================
-import { GAME_TYPES, PLAYER_COUNT, TRUMP_GAMES, getMode, splitGameType } from "./rules.js";
+import { GAME_TYPES, PLAYER_COUNT, SUITS, TRUMP_GAMES, getMode, isQueen, readCardRecord, splitGameType } from "./rules.js";
 import { getNameKey, getWinnerSeats, sortHistory } from "./history.js";
 
 const ownHands = (game, seat, isTrump) => game.hands.filter(h => h.selector === seat && h.isTrump === isTrump);
@@ -32,6 +32,13 @@ function isComeback(game, seat) {
   const totals = [0, 1, 2, 3].map(s => penalties.reduce((sum, h) => sum + h.points[s], 0));
   return totals[seat] === Math.min(...totals) && totals.some(t => t > totals[seat]);
 }
+
+// Kart kaydı olan eller / o ellerdeki turlar
+const cardHands = game => game.hands.filter(h => h.played);
+const cardTricks = hands => hands.flatMap(h => h.played.tricks.map(trick => ({ ...trick, hand: h })));
+// Bu turu kozla çakarak alan var mı (kozla başlanan tur sayılmaz)
+const isRuffed = ({ hand, winner, plays }) =>
+  hand.isTrump && winner.card.suit === hand.trumpSuit && plays[0].card.suit !== hand.trumpSuit;
 
 const countIf = test => (test ? [1] : []);
 const nonZero = list => list.filter(v => v !== 0);
@@ -62,6 +69,21 @@ export const ACHIEVEMENTS = [
     values: (g, s) => g.hands.flatMap(h => h.bluffs.filter(seat => seat === s).map(() => 1)) },
   { id: "en_yuksek", icon: "🏔️", title: "Zirve", desc: "En yüksek oyun sonu puanı", type: "max", values: (g, s) => [g.totals[s]] },
   { id: "en_dusuk", icon: "🌊", title: "Dip", desc: "En düşük oyun sonu puanı", type: "min", values: (g, s) => [g.totals[s]] },
+  { id: "koz_zengini", icon: "💎", title: "Koz Zengini", desc: "Bir koz elinde eline gelen en fazla koz", type: "max",
+    values: (g, s) => nonZero(cardHands(g).filter(h => h.isTrump)
+      .map(h => h.played.deal[s].filter(c => c.suit === h.trumpSuit).length)) },
+  { id: "as_yagmuru", icon: "🌧️", title: "As Yağmuru", desc: "Eline 3 veya 4 As gelme sayısı", type: "sum",
+    values: (g, s) => cardHands(g).flatMap(h => countIf(h.played.deal[s].filter(c => c.rank === 14).length >= 3)) },
+  { id: "tek_renk", icon: "🎨", title: "Tek Renk", desc: "Eline aynı renkten gelen en fazla kart", type: "max",
+    values: (g, s) => cardHands(g).map(h => Math.max(...SUITS.map(suit => h.played.deal[s].filter(c => c.suit === suit).length))) },
+  { id: "cakici", icon: "⚡", title: "Çakıcı", desc: "Kozla çakarak aldığı el sayısı", type: "sum",
+    values: (g, s) => cardTricks(cardHands(g)).flatMap(t => countIf(isRuffed(t) && t.winner.seat === s)) },
+  { id: "yanan_as", icon: "🥀", title: "Yanan As", desc: "Yerdeki renkten attığı As'a çakılma sayısı", type: "sum",
+    values: (g, s) => cardTricks(cardHands(g)).flatMap(t => countIf(isRuffed(t) && t.winner.seat !== s &&
+      t.plays.some(p => p.seat === s && p.card.rank === 14 && p.card.suit === t.plays[0].card.suit))) },
+  { id: "kiz_babasi", icon: "💐", title: "Kız Babası", desc: "Kız Almaz'da başkasına yedirdiği kız sayısı", type: "sum",
+    values: (g, s) => cardTricks(cardHands(g).filter(h => h.types.includes("no_queens")))
+      .flatMap(t => countIf(t.winner.seat !== s && t.plays.some(p => p.seat === s && isQueen(p.card)))) },
   // Seri oyunlar arasında sayıldığı için ayrı hesaplanır
   { id: "seri", icon: "🔥", title: "Seri", desc: "Üst üste en fazla galibiyet", type: "streak" }
 ];
@@ -74,10 +96,15 @@ const typesByLabel = Object.fromEntries([
 // Kayıttaki eli hesaplamalar için tamamlar (Firebase boş alanları saklamaz)
 function readHand(hand) {
   const type = hand.type || typesByLabel[hand.label] || "";
+  const isTrump = hand.isTrump ?? type.startsWith("trump_");
+  const selector = hand.selector ?? null;
+  const trumpSuit = isTrump ? TRUMP_GAMES[type]?.suit ?? null : null;
   return {
     types: splitGameType(type),
-    isTrump: hand.isTrump ?? type.startsWith("trump_"),
-    selector: hand.selector ?? null,
+    isTrump,
+    trumpSuit,
+    selector,
+    played: readCardRecord(hand, { selectorIndex: selector, isTrump, trumpSuit }),
     manual: Boolean(hand.manual),
     points: Array.from({ length: PLAYER_COUNT }, (_, s) => Number(hand.points?.[s]) || 0),
     tricks: hand.tricks || [],

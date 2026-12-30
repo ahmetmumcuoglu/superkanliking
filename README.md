@@ -77,6 +77,8 @@ Biten oyunlar `history` altına yazılır. Firebase konsolunda Realtime Database
 }
 ```
 
+Her elde oynanan kartlar da kısa yazımla kaydedilir (biçimi: `js/rules.js`, "Oynanan kartların kaydı"); karta bağlı achievementlar bundan hesaplanır.
+
 Kayıtlar yalnızca eklenebilir; oyundan değiştirilemez veya silinemez.
 
 ## Yeni mod eklemek

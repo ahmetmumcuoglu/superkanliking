@@ -23,7 +23,8 @@ export function buildHistoryRecord(room) {
 // Firebase undefined kabul etmez.
 function buildHandRecord(row) {
   const hand = { label: row.gameLabel, type: row.gameType, isTrump: row.isTrump, selector: row.selectorIndex,
-    points: row.points, manual: row.manual, claimedBy: row.claimedBy, tricks: row.tricks, bluffs: row.bluffs };
+    points: row.points, manual: row.manual, claimedBy: row.claimedBy, tricks: row.tricks, bluffs: row.bluffs,
+    cards: row.cards, left: row.left };
   return Object.fromEntries(Object.entries(hand).filter(([, value]) => value != null));
 }
 

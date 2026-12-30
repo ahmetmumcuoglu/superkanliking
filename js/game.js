@@ -252,6 +252,7 @@ export async function resolveTrick(room, updatedHand, trick) {
     handPenaltyCards: result.handPenaltyCards,
     tricksWon: result.tricksWon,
     handLog: result.handLog,
+    handCards: result.handCards,
     remainingToPositive,
     ...buildUndoFields(room, state.mySeatIndex, trick.at(-1).card)
   });
@@ -260,7 +261,7 @@ export async function resolveTrick(room, updatedHand, trick) {
   setTimeout(() => {
     // El toplanırken geri alındıysa veya manuel bitirildiyse masa değişmiştir, yazılmaz
     const collected = { ...room, trick, turnIndex: null };
-    if (result.endsHand) return finishHand(collected, { ...room, heartBroken, remainingToPositive, handLog: result.handLog }, handPoints);
+    if (result.endsHand) return finishHand(collected, { ...room, heartBroken, remainingToPositive, handLog: result.handLog, handCards: result.handCards }, handPoints);
     return commitIfTableUnchanged(collected, {
       trick: [],
       lastTrick: trick,

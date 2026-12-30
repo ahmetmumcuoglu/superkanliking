@@ -1,6 +1,6 @@
 // ELİ MANUEL BİTİRME (hata olduğunda oyunu kurtarmak için)
 // =========================================================
-import { getMode, getTotalHands } from "./rules.js";
+import { buildCardRecord, getMode, getTotalHands } from "./rules.js";
 import { state } from "./state.js";
 import { addEarlyFinishSnapshot } from "./undo.js";
 import { showToast } from "./ui/common.js";
@@ -81,7 +81,8 @@ export async function confirmManualFinish() {
         selectorIndex: game.selectorIndex ?? null,
         is2x: mode.selectorMultiplier > 1,
         manual: true,
-        points
+        points,
+        ...buildCardRecord(room)
       });
 
       const nextHandNo = room.handNumber + 1;

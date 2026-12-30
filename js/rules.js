@@ -498,8 +498,65 @@ export function computeTrickResult(room, trick) {
   const rifki = getPenaltyTypes(game).includes("rifki") && trick.find(t => isRifki(t.card));
   if (rifki) logEntry.rifkiFrom = rifki.seat;
   const handLog = [...(room.handLog || []), logEntry];
+  const handCards = appendHandCards(room, trick);
 
-  return { winner, trickPoints, handPoints, handLog, handPenaltyCards, tricksWon, remainingToPositive, heartBroken, trumpBroken, endsHand };
+  return { winner, trickPoints, handPoints, handLog, handCards, handPenaltyCards, tricksWon, remainingToPositive, heartBroken, trumpBroken, endsHand };
+}
+
+// ---------------------------------------------------------
+// OYNANAN KARTLARIN KAYDI (geçmiş için)
+// Yer kaplamasın diye kart iki harfle yazılır ("HK": Kupa Papaz):
+//   cards  Oynanan kartlar atılış sırasıyla, ayraçsız (tam elde 104 harf). İlk kartı oyunu
+//          seçen atar, sonraki turları bir önceki turu alan başlatır; kimin attığı buradan çıkar.
+//   left   El erken bittiyse her oyuncunun elinde kalan kartlar
+// ---------------------------------------------------------
+const RANK_CODES = "23456789TJQKA";
+const packCards = cards => cards.map(card => card.suit + RANK_CODES[card.rank - 2]).join("");
+const unpackCards = text => (text.match(/../g) || []).map(code => {
+  const suit = code[0];
+  const rank = RANK_CODES.indexOf(code[1]) + 2;
+  return { suit, rank, id: `${suit}_${rank}` };
+});
+
+// Kayıt önceki turları tam içermiyorsa (el eski sürümle başladıysa) null: eksik el hiç yazılmaz
+function appendHandCards(room, trick) {
+  const previous = room.trickNumber === 1 ? "" : room.handCards || "";
+  const isComplete = previous.length === (room.trickNumber - 1) * PLAYER_COUNT * 2;
+  return isComplete ? previous + packCards(trick.map(t => t.card)) : null;
+}
+
+// Biten elin satırına eklenecek { cards, left }. Kartlar tam desteyi vermiyorsa boş döner.
+export function buildCardRecord(room) {
+  const cards = room.handCards || "";
+  const played = new Set(unpackCards(cards).map(card => card.id));
+  // Tur ortasında bitirilen elde yerdeki kartlar da atanın elinde kalmış sayılır
+  const onTable = room.trick || [];
+  const left = Array.from({ length: PLAYER_COUNT }, (_, seat) => {
+    const held = [...Object.values(room.hands?.[seat] || {}), ...onTable.filter(t => t.seat === seat).map(t => t.card)];
+    return held.filter(card => !played.has(card.id));
+  });
+  const all = [...unpackCards(cards), ...left.flat()];
+  const deckSize = SUITS.length * RANKS.length;
+  if (all.length !== deckSize || new Set(all.map(card => card.id)).size !== deckSize) return {};
+  return { cards, ...(left.some(hand => hand.length) ? { left: left.map(packCards) } : {}) };
+}
+
+// Kayıttan elin tamamı: { deal: [4 oyuncuya dağıtılan kartlar], tricks: [{ winner, plays: [{ seat, card }] }] }
+// Kart kaydı yoksa null. game: { selectorIndex, isTrump, trumpSuit }
+export function readCardRecord({ cards, left }, game) {
+  if (cards == null || game.selectorIndex == null) return null;
+  const deal = Array.from({ length: PLAYER_COUNT }, (_, seat) => unpackCards(left?.[seat] || ""));
+  const played = unpackCards(cards);
+  const tricks = [];
+  let leader = game.selectorIndex;
+  for (let i = 0; i < played.length; i += PLAYER_COUNT) {
+    const plays = played.slice(i, i + PLAYER_COUNT).map((card, k) => ({ seat: (leader + k) % PLAYER_COUNT, card }));
+    plays.forEach(({ seat, card }) => deal[seat].push(card));
+    const winner = getTrickWinner(plays, game);
+    tricks.push({ winner, plays });
+    leader = winner.seat;
+  }
+  return { deal, tricks };
 }
 
 // Koz oyununda bu elde (trick) koz atıldı mı (koz kırıldı mı)
@@ -690,6 +747,7 @@ export function buildHandStartFields(room, handNumber, selectorIndex, hands, gam
     claim: null,
     openHands: null,
     handLog: null,
+    handCards: null,
     handBluffs: null
   };
 }
@@ -773,6 +831,7 @@ export function buildHandFinishFields(room, rawPoints, extraRow = {}) {
     points: finalPoints,
     ...(room.handLog ? { tricks: room.handLog } : {}),
     ...(room.handBluffs ? { bluffs: room.handBluffs } : {}),
+    ...buildCardRecord(room),
     ...extraRow
   });
 
