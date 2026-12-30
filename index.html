@@ -140,7 +140,9 @@
   <!-- SEÇİM MODALI (Ceza / Koz Seçimi & Sıralı Seçim) -->
   <div id="selection-modal" class="modal hidden">
     <div class="modal-content">
-      <h3 id="modal-title">Oyun Seç</h3>
+      <div class="modal-header">
+        <h3 id="modal-title">Oyun Seç</h3>
+      </div>
       <p id="modal-desc" class="modal-desc"></p>
       <div id="modal-history" class="modal-history"></div>
       <div id="modal-options" class="modal-options"></div>
@@ -152,7 +154,7 @@
     <div class="modal-content scoreboard-box">
       <div class="modal-header">
         <h3>Puan Tablosu</h3>
-        <button id="btn-close-scoreboard" class="btn small danger">Kapat</button>
+        <button type="button" id="btn-close-scoreboard" class="modal-close" aria-label="Kapat" title="Kapat">×</button>
       </div>
       <!-- Ceza elleri ve koz elleri yan yana; genel toplam altta (js/ui/scoreboard.js) -->
       <div id="scoreboard-content"></div>
@@ -166,7 +168,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3>Geçmiş Oyunlar</h3>
-        <button id="btn-close-history" class="btn small danger">Kapat</button>
+        <button type="button" id="btn-close-history" class="modal-close" aria-label="Kapat" title="Kapat">×</button>
       </div>
       <div id="history-content"></div>
     </div>
@@ -175,7 +177,10 @@
   <!-- OYUNCU PROFİLİ (js/ui/profile.js) -->
   <div id="profile-modal" class="modal hidden" role="dialog" aria-label="Oyuncu profili">
     <div class="modal-content profile-box">
-      <button id="btn-close-profile" class="profile-close" aria-label="Kapat">×</button>
+      <div class="modal-header">
+        <h3>Oyuncu Profili</h3>
+        <button type="button" id="btn-close-profile" class="modal-close" aria-label="Kapat" title="Kapat">×</button>
+      </div>
       <div id="profile-content"></div>
     </div>
   </div>
@@ -185,7 +190,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3>Eli Aç</h3>
-        <button id="btn-cancel-claim" class="btn small">Vazgeç</button>
+        <button type="button" id="btn-cancel-claim" class="modal-close" aria-label="Vazgeç" title="Vazgeç">×</button>
       </div>
       <p id="claim-confirm-desc" class="modal-desc"></p>
       <button id="btn-confirm-claim" class="btn primary">Elimi Aç</button>
@@ -200,7 +205,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3>Eli Manuel Bitir</h3>
-        <button id="btn-close-manual-finish" class="btn small">Vazgeç</button>
+        <button type="button" id="btn-close-manual-finish" class="modal-close" aria-label="Vazgeç" title="Vazgeç">×</button>
       </div>
       <p id="manual-finish-desc" class="modal-desc"></p>
       <div id="manual-finish-inputs" class="manual-finish-grid"></div>

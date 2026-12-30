@@ -102,9 +102,7 @@ export function initProfile() {
     const link = e.target.closest("[data-player]");
     if (link) open(link.dataset.player);
   });
-  modal.addEventListener("click", e => { if (e.target === modal) close(); });
   document.getElementById("btn-close-profile").addEventListener("click", close);
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && openName) close(); });
 
   content.addEventListener("click", e => {
     const tab = e.target.closest("[data-profile-mode]");

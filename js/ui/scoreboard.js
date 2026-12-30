@@ -3,7 +3,7 @@
 // Puan tablosu butonlarını bağlar
 import { getMode, getSelectionMarks, isTrumpRow } from "../rules.js";
 import { state } from "../state.js";
-import { renderSelectionMarksHTML } from "./common.js";
+import { escapeHTML, renderAvatarHTML, renderSelectionMarksHTML } from "./common.js";
 
 export function initScoreboard() {
   document.getElementById("btn-open-scoreboard").addEventListener("click", () => {
@@ -32,13 +32,17 @@ export function renderScoreboard(room) {
   const trumpTotals = sum(trumpRows);
   const grandTotals = penaltyTotals.map((p, i) => p + trumpTotals[i]);
 
+  const nameOf = i => escapeHTML(players[i]?.name || i + 1);
+  const signClass = total => (total > 0 ? "up" : total < 0 ? "down" : "");
+
   const header = (title, penaltyMarks, trumpMarks) => `
     <tr>
-      <th>El</th>
-      <th>${title}</th>
+      <th class="col-no">El</th>
+      <th class="col-game">${title}</th>
       ${[0, 1, 2, 3].map(i => `
         <th>
-          <div>${players[i]?.name || i + 1}</div>
+          <div class="score-avatar">${renderAvatarHTML(players[i]?.name || "?")}</div>
+          <div class="score-name">${nameOf(i)}</div>
           ${renderSelectionMarksHTML(marks[i], penaltyMarks, trumpMarks)}
         </th>`).join("")}
     </tr>`;
@@ -46,7 +50,7 @@ export function renderScoreboard(room) {
   const rowHTML = row => `
     <tr>
       <td>${row.handNo}</td>
-      <td>${row.gameLabel}${row.manual ? `<span class="manual-tag">(manuel)</span>` : ""}${row.claimedBy != null ? `<span class="claim-tag">(${players[row.claimedBy]?.name || "?"} el açtı)</span>` : ""}</td>
+      <td>${row.gameLabel}${row.manual ? `<span class="manual-tag">(manuel)</span>` : ""}${row.claimedBy != null ? `<span class="claim-tag">(${nameOf(row.claimedBy)} el açtı)</span>` : ""}</td>
       ${row.points.map((pts, idx) => {
         const is2xCell = row.is2x && row.selectorIndex === idx;
         return `<td>${pts}${is2xCell ? `<span class="x2-tag">${mode.selectorMultiplier}x</span>` : ""}</td>`;
@@ -75,8 +79,8 @@ export function renderScoreboard(room) {
     <table class="score-table score-grand-total">
       <tbody>
         <tr>
-          <td>GENEL TOPLAM</td>
-          ${[0, 1, 2, 3].map(i => `<td><span class="grand-name">${players[i]?.name || i + 1}</span>${grandTotals[i]}</td>`).join("")}
+          <td class="grand-label">GENEL TOPLAM</td>
+          ${[0, 1, 2, 3].map(i => `<td class="${signClass(grandTotals[i])}"><span class="grand-name">${nameOf(i)}</span>${grandTotals[i]}</td>`).join("")}
         </tr>
       </tbody>
     </table>
