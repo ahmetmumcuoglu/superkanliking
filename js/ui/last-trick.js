@@ -122,7 +122,7 @@ export function applyLastTrickPosition(pos = readLastTrickPosition()) {
   const maxY = Math.max(0, window.innerHeight - h);
 
   const x = pos ? pos.x * window.innerWidth : maxX - 16; // varsayılan: sağ alt, masa ile kendi ismin arası
-  const y = pos ? pos.y * window.innerHeight : window.innerHeight * 0.72;
+  const y = pos ? pos.y * window.innerHeight : (window.innerHeight < 500 ? maxY - 8 : window.innerHeight * 0.72); // yatay telefonda en altta
 
   widget.style.left = `${Math.min(Math.max(0, x), maxX)}px`;
   widget.style.top = `${Math.min(Math.max(0, y), maxY)}px`;

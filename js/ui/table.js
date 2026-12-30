@@ -11,7 +11,7 @@ import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, ge
 import { state } from "../state.js";
 import { updateUndoUI } from "../undo.js";
 import { flyingPenaltyIds, flyingTrick, trackCompletedTrick } from "./animations.js";
-import { getSeatMap, renderCardHTML, showToast, renderPlayerLink } from "./common.js";
+import { escapeHTML, getSeatMap, renderCardHTML, showToast, renderAvatarHTML, renderPlayerLink } from "./common.js";
 import { isRifkiFinaleActive, trackRifkiSlam } from "./penalty-effects.js";
 import { renderGameSchedule } from "./schedule.js";
 import { isHandOpen, renderOpponentHand } from "./hand-fan.js";
@@ -20,6 +20,22 @@ import { renderScoreboard } from "./scoreboard.js";
 import { updateTableBackground } from "./table-background.js";
 import { updateTurnAlert } from "./turn-alert.js";
 import { maybePlayWinAnimation, stopWinAnimation } from "./win-animation.js";
+
+// İsim kutusu: avatar, isim ve elin sayaçları. Avatara da tıklanınca profil açılır (js/ui/profile.js).
+function renderPlayerBadge(room, seatIdx, { isTurn, note = "" }) {
+  const player = room.players?.[seatIdx];
+  const isMe = seatIdx === state.mySeatIndex;
+  const isOffline = !isMe && !player?.online;
+  return `
+    <div class="player-badge ${isTurn ? "turn" : ""} ${isTurn && isMe ? "my-turn-pulse" : ""} ${isOffline ? "offline" : ""}">
+      <span class="badge-avatar" ${player?.name ? `data-player="${escapeHTML(player.name)}"` : ""}>${renderAvatarHTML(player?.name || "?")}</span>
+      <div class="badge-info">
+        <div class="badge-name"><strong>${player?.name ? renderPlayerLink(player.name) : "?"}</strong>${isMe ? " (Sen)" : isOffline ? " (Koptu)" : ""}</div>
+        ${note}
+        ${renderSeatExtras(room, seatIdx)}
+      </div>
+    </div>`;
+}
 
 export function renderSeatExtras(room, seatIdx) {
   const game = room.currentGame;
@@ -151,32 +167,25 @@ export function renderGameUI(room) {
   // ise bunun yanında saat yönünde kaydırılmış (kuzey → doğuya, batı → kuzeye, doğu → güneye)
   ["top", "left", "right"].forEach(pos => {
     const sIdx = seatMap[pos];
-    const p = players[sIdx];
-    const isTurn = activeSeat === sIdx;
     document.getElementById(`seat-${pos}`).innerHTML = `
       ${renderOpponentHand(room, sIdx, pos)}
       <div class="seat-front seat-front-${pos}">
         ${renderTakenPile(room, sIdx)}
-        <div class="player-badge ${isTurn ? "turn" : ""} ${!p?.online ? "offline" : ""}">
-          <div><strong>${p?.name ? renderPlayerLink(p.name) : "?"}</strong> ${!p?.online ? "(Koptu)" : ""}</div>
-          ${isHandOpen(room, sIdx) ? `<div class="open-hand-label">Açık El</div>` : ""}
-          ${renderSeatExtras(room, sIdx)}
-        </div>
+        ${renderPlayerBadge(room, sIdx, {
+          isTurn: activeSeat === sIdx,
+          note: isHandOpen(room, sIdx) ? `<div class="open-hand-label">Açık El</div>` : ""
+        })}
       </div>
     `;
   });
 
   // Ben: aldığım kartlar elimin hemen önünde ortada, isim kutum batıya kaydırılmış
-  const me = players[state.mySeatIndex];
   const isMyTurn = room.status === "playing" && room.turnIndex === state.mySeatIndex;
   if (!isMyTurn) state.selectedCardId = null;
   document.getElementById("seat-bottom").innerHTML = `
     <div class="seat-front seat-front-bottom">
       ${renderTakenPile(room, state.mySeatIndex)}
-      <div class="player-badge ${activeSeat === state.mySeatIndex ? "turn my-turn-pulse" : ""}">
-        <strong>${me?.name ? renderPlayerLink(me.name) : "Sen"} (Sen)</strong>
-        ${renderSeatExtras(room, state.mySeatIndex)}
-      </div>
+      ${renderPlayerBadge(room, state.mySeatIndex, { isTurn: activeSeat === state.mySeatIndex })}
     </div>
   `;
 

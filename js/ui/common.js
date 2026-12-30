@@ -2,11 +2,20 @@
 // ORTAK ARAYÜZ YARDIMCILARI
 // Bildirim, ekran geçişi, kart HTML'i ve koltuk yerleşimi.
 // =========================================================
+import { getPlayer } from "../players.js";
 import { RANK_LABELS, SUIT_SYMBOLS } from "../rules.js";
 import { state } from "../state.js";
 import { cardFaceSVG } from "./card-art.js";
 
 export const escapeHTML = text => String(text).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+
+// Fotoğraf, yoksa baş harf (js/players.js). Kutunun boyutunu çevresindeki stil belirler
+export function renderAvatarHTML(name) {
+  const { name: shown, photo } = getPlayer(name);
+  return photo
+    ? `<img class="avatar" src="${escapeHTML(photo)}" alt="" />`
+    : `<span class="avatar" aria-hidden="true">${escapeHTML([...shown][0]?.toLocaleUpperCase("tr") || "?")}</span>`;
+}
 
 // Tıklanınca oyuncunun profilini açan isim (js/ui/profile.js)
 export const renderPlayerLink = name => `<button type="button" class="player-link" data-player="${escapeHTML(name)}" title="Profili aç">${escapeHTML(name)}</button>`;

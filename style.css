@@ -16,6 +16,15 @@
   --card-edge: #E2D8C3;
   --card-red: #A8142E;
   --card-black: #15171C;
+  /* Kıraathane masası: ceviz kenar, çuha, altın çizgi, krem yazı */
+  --wood: #5b3620;
+  --wood-dark: #2a170d;
+  --gold: #d9b36a;
+  --gold-soft: rgba(217, 179, 106, 0.45);
+  --cream: #f6ead0;
+  --plate: rgba(33, 20, 12, 0.92);
+  --rim: 12px; /* ahşap kenarın kalınlığı */
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   /* Elde, masada ve Son El penceresinde aynı kart boyutu (oran 5:7) */
   --card-w: 88px;
   --card-h: 123px;
@@ -368,7 +377,7 @@ html, body {
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
-  background: radial-gradient(circle at center, var(--bg-table-light) 0%, var(--bg-table) 65%, #052e16 100%);
+  background: var(--wood-dark);
 }
 
 .top-bar {
@@ -377,10 +386,20 @@ html, body {
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px;
-  background: rgba(15, 23, 42, 0.92);
-  border-bottom: 1px solid var(--border-subtle);
+  background: linear-gradient(180deg, #2f1b10, var(--wood-dark));
+  border-bottom: 1px solid var(--gold-soft);
   position: relative;
   z-index: 44; /* oyun sırası listesi masadaki kutuların üstünde, modalların (50) altında */
+}
+
+.top-bar .btn.small:not(.danger):not(.claim-btn),
+.card-assist select {
+  background: rgba(217, 179, 106, 0.16);
+  color: var(--cream);
+}
+
+.card-assist select option {
+  background: var(--wood-dark);
 }
 
 .top-left {
@@ -391,8 +410,8 @@ html, body {
 }
 
 .pill {
-  background: rgba(30, 41, 59, 0.95);
-  border: 1px solid var(--border-subtle);
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(217, 179, 106, 0.28);
   border-radius: 8px;
   padding: 4px 8px;
   font-size: 0.76rem;
@@ -412,8 +431,6 @@ html, body {
 }
 
 .card-assist select {
-  background: #334155;
-  color: var(--text-main);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   padding: 2px 4px;
@@ -565,14 +582,37 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 8px 10px 4px;
+  padding: calc(var(--rim) + 8px) calc(var(--rim) + 8px) 4px;
   gap: 6px;
+  isolation: isolate;
+}
+
+/* Masanın kendisi: ahşap kenar ve içinde çuha. Alt kenar elimin arkasında kalır */
+.table-area::before,
+.table-area::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.table-area::before {
+  inset: 0;
+  z-index: -2;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .35' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .03 0 0 0 0 0 0 0 0 .75 -.05'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23w)'/%3E%3C/svg%3E"), linear-gradient(160deg, #7a4a2b, var(--wood) 45%, #43260f);
+}
+
+.table-area::after {
+  inset: var(--rim);
+  z-index: -1;
+  border-radius: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(ellipse at center, #1f7a45 0%, #15592f 55%, #0b351c 100%);
+  box-shadow: 0 0 0 2px var(--gold-soft), inset 0 0 26px rgba(0, 0, 0, 0.6);
 }
 
 .remaining-penalties-bar {
   position: absolute;
-  top: 10px;
-  left: 12px;
+  top: calc(var(--rim) + 8px);
+  left: calc(var(--rim) + 8px);
   z-index: 22;
   display: flex;
   flex-wrap: wrap;
@@ -581,10 +621,10 @@ html, body {
   align-items: center;
   padding: 7px 11px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.9);
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: var(--plate);
+  border: 1px solid var(--gold-soft);
   font-size: 0.8rem;
-  color: #f8fafc;
+  color: var(--cream);
   max-width: 250px;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
 }
@@ -663,7 +703,7 @@ html, body {
 }
 
 /* Benim kutum elimin soluna ancak yeterince geniş ekranda sığar (koz desteleri / ceza kartları) */
-@media (min-width: 1200px) {
+@media (min-width: 1200px), (min-width: 601px) and (max-height: 500px) {
   .table-area .bottom-area {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -817,8 +857,9 @@ html, body {
   width: var(--felt-w);
   height: var(--felt-h);
   border-radius: 999px;
-  background: rgba(5, 46, 22, 0.52);
-  border: 2px solid rgba(255, 255, 255, 0.16);
+  background: rgba(4, 32, 16, 0.5);
+  border: 2px solid var(--gold-soft);
+  box-shadow: inset 0 0 0 5px rgba(4, 32, 16, 0.55), inset 0 0 0 6px rgba(217, 179, 106, 0.22);
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   grid-template-rows: auto 1fr auto;
@@ -848,7 +889,11 @@ html, body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.35;
+  opacity: 0.4;
+  filter: sepia(0.35) saturate(0.8);
+  /* Kenarlara doğru çuhaya karışır, atılan kartlarla yarışmaz */
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 35%, transparent 72%);
+  mask-image: radial-gradient(ellipse at center, #000 35%, transparent 72%);
   pointer-events: none;
   z-index: 1;
 }
@@ -869,24 +914,67 @@ html, body {
 /* Son el: koyu yeşil alanı küçültmeden sağ yanında durur */
 /* İsim kutuları: büyütülmüş font ve kartlarla çakışmayan konum */
 .player-badge {
-  background: rgba(15, 23, 42, 0.9);
-  border: 1px solid var(--border-subtle);
-  border-radius: 11px;
-  padding: 7px 11px;
-  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--plate);
+  border: 1px solid var(--gold-soft);
+  border-radius: 14px;
+  padding: 7px 12px 7px 8px;
+  color: var(--cream);
+  font-size: 0.82rem;
   line-height: 1.25;
-  text-align: center;
-  max-width: 175px;
+  max-width: 210px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .player-badge strong {
-  font-size: 1.02rem;
+  font-family: var(--serif);
+  font-size: 1.08rem;
+}
+
+.badge-info {
+  min-width: 0;
+}
+
+.badge-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge-avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* Fotoğraf veya baş harf: bulunduğu yuvarlağı doldurur */
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #8a5632, #45260f);
+  color: var(--cream);
+  font-family: var(--serif);
+  font-size: 1.35em;
+  font-weight: 700;
+  object-fit: cover;
 }
 
 .player-badge.turn {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+  border-color: #ffd98a;
+  box-shadow: 0 0 0 2px #f2b84b, 0 0 20px rgba(242, 184, 75, 0.55);
+}
+
+.player-badge.turn .badge-avatar {
+  border-color: #ffd98a;
 }
 
 .player-badge.offline {
@@ -897,17 +985,21 @@ html, body {
 @keyframes turnPulseScale {
   0%, 100% {
     transform: scale(1);
-    box-shadow: 0 0 0 2px var(--accent), 0 6px 14px rgba(245, 158, 11, 0.35);
+    box-shadow: 0 0 0 2px #f2b84b, 0 0 14px rgba(242, 184, 75, 0.4);
   }
   50% {
-    transform: scale(1.08);
-    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.75), 0 10px 22px rgba(245, 158, 11, 0.55);
+    transform: scale(1.05);
+    box-shadow: 0 0 0 3px #ffd98a, 0 0 28px rgba(242, 184, 75, 0.8);
   }
 }
 
 .player-badge.my-turn-pulse {
-  animation: turnPulseScale 1.1s ease-in-out infinite;
-  border-color: var(--accent);
+  animation: turnPulseScale 1.4s ease-in-out infinite;
+}
+
+.tricks-pill,
+.plus-target-pill {
+  white-space: nowrap;
 }
 
 .tricks-pill {
@@ -917,9 +1009,9 @@ html, body {
   border-radius: 999px;
   font-size: 0.76rem;
   font-weight: 700;
-  background: rgba(59, 130, 246, 0.25);
-  color: #bfdbfe;
-  border: 1px solid rgba(96, 165, 250, 0.45);
+  background: rgba(246, 234, 208, 0.1);
+  color: var(--cream);
+  border: 1px solid rgba(246, 234, 208, 0.28);
 }
 
 .plus-target-pill {
@@ -1369,19 +1461,93 @@ html, body {
     gap: 4px;
   }
 
-  .center-felt {
-    padding: 8px 10px;
-  }
-
   .player-badge {
-    padding: 5px 7px;
-    font-size: 0.82rem;
-    max-width: 126px;
+    gap: 6px;
+    padding: 4px 8px 4px 5px;
+    font-size: 0.74rem;
+    max-width: 150px;
   }
 
   .player-badge strong {
-    font-size: 0.88rem;
+    font-size: 0.9rem;
   }
+
+  .badge-avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .tricks-pill,
+  .plus-target-pill {
+    margin-top: 2px;
+    padding: 1px 6px;
+    font-size: 0.68rem;
+  }
+
+  /* Üst bar: bilgiler bir satırda, düğmeler altında */
+  .top-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    padding: 5px 8px;
+  }
+
+  .top-left,
+  .top-right {
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .top-bar .pill {
+    padding: 3px 6px;
+    font-size: 0.68rem;
+  }
+
+  .top-bar .btn.small {
+    padding: 4px 9px;
+    font-size: 0.74rem;
+  }
+
+  .card-assist-label {
+    display: none;
+  }
+
+  /* Kapalı rakip elleri masanın kenarına doğru kayar, atılan kartlara yer açılır */
+  .opp-hand-left:not(.is-open) { margin-left: -26px; }
+  .opp-hand-right:not(.is-open) { margin-right: -26px; }
+  .opp-hand-top:not(.is-open) { margin-top: -18px; }
+  .seat-top .seat-front { margin-top: -14px; }
+  .seat-front-left .taken-pile,
+  .seat-front-right .taken-pile {
+    --small-w: 34px;
+    --small-h: 47.6px;
+  }
+
+  /* Yan oyuncular: isim kutusu kartların yanında değil üstünde (batı) / altında (doğu) durur,
+     orta alana yer açılır. Kutu sütundan genişse masanın üstüne taşar, sütunu genişletmez. */
+  .seat-left,
+  .seat-right {
+    display: grid;
+    align-content: center;
+    gap: 6px 4px;
+  }
+
+  .seat-left { grid-template-areas: "badge badge" "hand pile"; }
+  .seat-right { grid-template-areas: "pile hand" "badge badge"; }
+  .seat-left .seat-front,
+  .seat-right .seat-front { display: contents; }
+  .seat-left .opp-hand,
+  .seat-right .opp-hand { grid-area: hand; }
+  .seat-front-left .taken-pile,
+  .seat-front-right .taken-pile { grid-area: pile; }
+  .seat-front-left .player-badge,
+  .seat-front-right .player-badge {
+    grid-area: badge;
+    align-self: center;
+    width: max-content;
+  }
+  .seat-front-left .player-badge { justify-self: start; margin-right: -60px; }
+  .seat-front-right .player-badge { justify-self: end; margin-left: -60px; }
 
   .card {
     width: 54px;
@@ -1391,6 +1557,15 @@ html, body {
   :root {
     --card-w: 72px;
     --card-h: 101px;
+    --rim: 6px;
+  }
+
+  .table-area {
+    padding: calc(var(--rim) + 4px) calc(var(--rim) + 4px) 4px;
+  }
+
+  .table-area::after {
+    border-radius: 14px;
   }
 
   .my-hand {
@@ -1416,22 +1591,65 @@ html, body {
   }
 
   .remaining-penalties-bar {
-    top: 6px;
-    left: auto;
-    right: 8px;
-    justify-content: flex-end;
-    font-size: 0.7rem;
-    padding: 5px 8px;
-    max-width: 165px;
+    /* Üst oyuncunun isim kutusu sağda olduğu için solda durur */
+    top: calc(var(--rim) + 4px);
+    left: calc(var(--rim) + 4px);
+    gap: 3px;
+    font-size: 0.66rem;
+    padding: 5px 6px;
+    max-width: 118px;
   }
 
+  /* Dar ve uzun alan: üst ve alt kart ortada, yan kartlar aralarında yan yana */
   .center-felt {
-    padding: 10px 14px;
+    --card-w: clamp(44px, min(calc(var(--felt-h) * 0.215), calc(var(--felt-w) * 0.38)), 150px);
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      "top    top"
+      "left   right"
+      "bottom bottom";
+    padding: 12px 6px;
+    border-radius: 70px;
   }
+
+  /* Yan kartlar, isim kutularının tersine kayar: batıdaki aşağı, doğudaki yukarı */
+  .center-felt .slot-left { top: calc(var(--card-h) * 0.4); }
+  .center-felt .slot-right { top: calc(var(--card-h) * -0.4); }
 
   .slot-bottom {
     margin-bottom: 10px;
   }
+}
+
+/* Yatay telefon: yükseklik az, kartlar ve kutular küçülür ki orta alan kaybolmasın */
+@media (min-width: 601px) and (max-height: 500px) {
+  :root {
+    --card-w: 58px;
+    --card-h: 81px;
+    --rim: 6px;
+  }
+
+  .top-bar { padding: 3px 10px; }
+  .top-left,
+  .top-right { flex-wrap: nowrap; }
+  .top-bar .pill,
+  .top-bar .btn { white-space: nowrap; }
+  .card-assist-label { display: none; }
+  .top-bar .btn.small { padding: 4px 9px; }
+  .table-area { padding: calc(var(--rim) + 3px) calc(var(--rim) + 6px) 2px; gap: 2px; }
+  .my-hand { min-height: 0; padding-top: 16px; }
+  .player-badge { gap: 6px; padding: 3px 8px 3px 5px; font-size: 0.72rem; }
+  .player-badge strong { font-size: 0.88rem; }
+  .badge-avatar { width: 30px; height: 30px; }
+  .tricks-pill,
+  .plus-target-pill { margin-top: 1px; padding: 0 6px; font-size: 0.66rem; }
+  .center-felt {
+    --card-w: clamp(40px, min(calc(var(--felt-h) * 0.32), calc(var(--felt-w) * 0.22)), 150px);
+    padding: 5px 14px;
+  }
+  .slot-bottom { margin-bottom: 0; }
+  .remaining-penalties-bar { max-width: 345px; gap: 3px; padding: 4px 8px; font-size: 0.68rem; }
 }
 
 /* =========================================================
@@ -1465,9 +1683,9 @@ html, body {
   gap: 6px;
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(148, 163, 184, 0.45);
-  background: rgba(15, 23, 42, 0.92);
-  color: var(--text-main);
+  border: 1px solid var(--gold-soft);
+  background: var(--plate);
+  color: var(--cream);
   font-size: 0.85rem;
   font-weight: 700;
   cursor: grab;
@@ -2066,23 +2284,11 @@ html, body {
 
 .profile-photo {
   flex: none;
-  display: grid;
-  place-items: center;
   width: 84px;
   height: 84px;
-  overflow: hidden;
-  border: 3px solid var(--accent);
+  border: 3px solid var(--gold);
   border-radius: 50%;
-  background: linear-gradient(145deg, #166534, #0b3b20);
-  color: #fde68a;
-  font-size: 2.2rem;
-  font-weight: 800;
-}
-
-.profile-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  font-size: 1.7rem;
 }
 
 .profile-names {
@@ -2232,7 +2438,7 @@ html, body {
   .profile-photo {
     width: 64px;
     height: 64px;
-    font-size: 1.7rem;
+    font-size: 1.3rem;
   }
 
   .profile-names h3 {

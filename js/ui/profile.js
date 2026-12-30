@@ -4,7 +4,7 @@
 // =========================================================
 import { getProfile } from "../profile.js";
 import { MODES } from "../rules.js";
-import { escapeHTML } from "./common.js";
+import { escapeHTML, renderAvatarHTML } from "./common.js";
 import { loadHistoryRecords } from "./history.js";
 
 const formatNumber = (value, digits) => (value == null ? "–"
@@ -51,9 +51,7 @@ export function renderProfileHTML(records, name, modeId = null) {
       ${tabs.map(t => `<button type="button" class="btn small ${t.id === (modeId || "") ? "active" : ""}" data-profile-mode="${t.id}" aria-pressed="${t.id === (modeId || "")}">${t.label}</button>`).join("")}
     </div>
     <div class="profile-head">
-      <div class="profile-photo">
-        ${p.photo ? `<img src="${escapeHTML(p.photo)}" alt="" />` : `<span aria-hidden="true">${escapeHTML([...p.name][0]?.toLocaleUpperCase("tr") || "?")}</span>`}
-      </div>
+      <div class="profile-photo">${renderAvatarHTML(name)}</div>
       <div class="profile-names">
         <h3>${escapeHTML(p.name)}</h3>
         ${p.nick ? `<div class="profile-nick">${escapeHTML(p.nick)}</div>` : ""}
