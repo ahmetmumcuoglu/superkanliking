@@ -33,17 +33,18 @@ function renderAchievementsHTML(records, modeId) {
   }).join("");
 }
 
-// modeId verilmezse en son oynanan modun sekmesi açılır
+// modeId verilmezse en son oynanan modun sekmesi açılır. Hiç oyun yokken de achievementlar listelenir.
 export function renderHistoryHTML(allRecords, modeId = null) {
-  if (allRecords.length === 0) return `<p class="modal-desc">Henüz kayıtlı oyun yok. Biten oyunlar burada listelenir.</p>`;
-
   const activeId = modeId || getMode(sortHistory(allRecords)[0]).id;
   const tabs = `
     <div class="history-tabs">
       ${Object.values(MODES).map(m => `<button type="button" class="btn small ${m.id === activeId ? "active" : ""}" data-history-mode="${m.id}" aria-pressed="${m.id === activeId}">${m.label}</button>`).join("")}
     </div>`;
   const records = allRecords.filter(r => getMode(r).id === activeId);
-  if (records.length === 0) return `${tabs}<p class="modal-desc">Bu modda henüz biten oyun yok.</p>`;
+  const achievements = `
+    <h4 class="history-heading">Achievementlar</h4>
+    <ul class="achievement-list">${renderAchievementsHTML(records, activeId)}</ul>`;
+  if (records.length === 0) return `${tabs}<p class="modal-desc">Bu modda henüz biten oyun yok. Biten oyunlar burada listelenir.</p>${achievements}`;
 
   const statsRows = getPlayerStats(records).map(p => `
     <tr>
@@ -70,9 +71,7 @@ export function renderHistoryHTML(allRecords, modeId = null) {
     <table class="score-table">
       <thead><tr><th>Oyuncu</th><th>Galibiyet</th><th>Oyun</th><th>Oran</th></tr></thead>
       <tbody>${statsRows}</tbody>
-    </table>
-    <h4 class="history-heading">Achievementlar</h4>
-    <ul class="achievement-list">${renderAchievementsHTML(records, activeId)}</ul>
+    </table>${achievements}
     <h4 class="history-heading">Oyunlar (${records.length})</h4>
     <ul class="history-list">${games}</ul>`;
 }
