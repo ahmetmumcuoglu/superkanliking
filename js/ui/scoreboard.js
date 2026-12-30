@@ -43,10 +43,16 @@ export function renderScoreboard(room) {
         </th>`).join("")}
     </tr>`;
 
+  // Koz ellerinde kozu söyleyenin adı oyunun yanında yazar: "Koz Kupa ♥ (Selim)"
+  const trumpCaller = row => {
+    const name = isTrumpRow(mode, row) && players[row.selectorIndex]?.name;
+    return name ? ` <span class="trump-caller">(${name})</span>` : "";
+  };
+
   const rowHTML = row => `
     <tr>
       <td>${row.handNo}</td>
-      <td>${row.gameLabel}${row.manual ? `<span class="manual-tag">(manuel)</span>` : ""}${row.claimedBy != null ? `<span class="claim-tag">(${players[row.claimedBy]?.name || "?"} el açtı)</span>` : ""}</td>
+      <td>${row.gameLabel}${trumpCaller(row)}${row.manual ? `<span class="manual-tag">(manuel)</span>` : ""}${row.claimedBy != null ? `<span class="claim-tag">(${players[row.claimedBy]?.name || "?"} el açtı)</span>` : ""}</td>
       ${row.points.map((pts, idx) => {
         const is2xCell = row.is2x && row.selectorIndex === idx;
         return `<td>${pts}${is2xCell ? `<span class="x2-tag">${mode.selectorMultiplier}x</span>` : ""}</td>`;
