@@ -50,7 +50,7 @@ test("Takma adlar tek oyuncuda toplanır", () => {
     { finishedAt: 3, players: ["Selim", "Celal", "ahmet", "GG"], totals: [0, 0, 0, 9] }
   ]);
   assert.equal(stats.length, 4);
-  assert.deepEqual(stats.slice(0, 2).map(s => [s.name.toLowerCase(), s.games, s.ups]), [["gg", 3, 2], ["ahmet", 3, 1]]);
+  assert.deepEqual(stats.slice(0, 2).map(s => [s.name.toLowerCase(), s.games, s.ups]), [["gökçe", 3, 2], ["ahmet", 3, 1]]);
 });
 
 test("Liste yeniden eskiye, tarihsizler sonda", () => {

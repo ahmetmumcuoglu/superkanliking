@@ -48,6 +48,8 @@ js/
   claim.js            Koz ellerinde eli açma ve oylama
   history.js          Biten oyunların kaydı, çıkma ve batma sayıları
   achievements.js     Geçmiş kayıtlarından mod bazında achievement hesapları
+  players.js          Oyuncuların ismi, nicki, fotoğrafı ve takma adları
+  profile.js          Oyuncu profili hesapları
   new-game.js         Biten oyundan sonra aynı odada yeni oyun
   undo.js             Geri alma: oyuncunun son kartından öncesine dönüş
   manual-finish.js    Hatalı eli manuel bitirme
@@ -58,6 +60,7 @@ js/
     animations.js     Biten elin şeffaflaşması, ceza kartlarının uçması
     penalty-effects.js   Rıfkı finalleri ve diğer ceza ellerinin efektleri
     history.js        "Geçmiş Oyunlar" penceresi (lobi ve oyun içi)
+    profile.js        Oyuncu profili penceresi
     last-trick.js     Sürüklenebilir "Son El" butonu
     scoreboard.js     Puan tablosu
 tests/                Node testleri

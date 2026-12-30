@@ -11,7 +11,7 @@ import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, ge
 import { state } from "../state.js";
 import { updateUndoUI } from "../undo.js";
 import { flyingPenaltyIds, flyingTrick, trackCompletedTrick } from "./animations.js";
-import { getSeatMap, renderCardHTML, showToast } from "./common.js";
+import { getSeatMap, renderCardHTML, showToast, renderPlayerLink } from "./common.js";
 import { isRifkiFinaleActive, trackRifkiSlam } from "./penalty-effects.js";
 import { renderGameSchedule } from "./schedule.js";
 import { isHandOpen, renderOpponentHand } from "./hand-fan.js";
@@ -158,7 +158,7 @@ export function renderGameUI(room) {
       <div class="seat-front seat-front-${pos}">
         ${renderTakenPile(room, sIdx)}
         <div class="player-badge ${isTurn ? "turn" : ""} ${!p?.online ? "offline" : ""}">
-          <div><strong>${p?.name || "?"}</strong> ${!p?.online ? "(Koptu)" : ""}</div>
+          <div><strong>${p?.name ? renderPlayerLink(p.name) : "?"}</strong> ${!p?.online ? "(Koptu)" : ""}</div>
           ${isHandOpen(room, sIdx) ? `<div class="open-hand-label">Açık El</div>` : ""}
           ${renderSeatExtras(room, sIdx)}
         </div>
@@ -174,7 +174,7 @@ export function renderGameUI(room) {
     <div class="seat-front seat-front-bottom">
       ${renderTakenPile(room, state.mySeatIndex)}
       <div class="player-badge ${activeSeat === state.mySeatIndex ? "turn my-turn-pulse" : ""}">
-        <strong>${me?.name || "Sen"} (Sen)</strong>
+        <strong>${me?.name ? renderPlayerLink(me.name) : "Sen"} (Sen)</strong>
         ${renderSeatExtras(room, state.mySeatIndex)}
       </div>
     </div>

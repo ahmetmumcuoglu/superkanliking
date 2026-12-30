@@ -2009,3 +2009,233 @@ html, body {
     animation: none;
   }
 }
+
+/* =========================================================
+   OYUNCU PROFİLİ
+   ========================================================= */
+.player-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.player-link:hover,
+.player-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Geçmiş Oyunlar penceresinden de açılır, onun (51) üstünde durur */
+#profile-modal {
+  z-index: 52;
+}
+
+.modal-content.profile-box {
+  position: relative;
+  max-width: 480px;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.16), transparent 170px), #0f172a;
+}
+
+.profile-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-main);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profile-tabs {
+  padding-right: 36px; /* kapatma düğmesinin yeri */
+}
+
+.profile-photo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  overflow: hidden;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #166534, #0b3b20);
+  color: #fde68a;
+  font-size: 2.2rem;
+  font-weight: 800;
+}
+
+.profile-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-names {
+  flex: 1 1 90px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-names h3 {
+  font-size: 1.35rem;
+}
+
+.profile-nick {
+  margin-top: 2px;
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.profile-stats.main {
+  flex: none;
+  grid-template-columns: repeat(3, 56px);
+  gap: 4px;
+}
+
+.profile-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 4px;
+  border-radius: 10px;
+  background: rgba(30, 41, 59, 0.7);
+  text-align: center;
+}
+
+.profile-stats.main .profile-stat {
+  padding: 4px 0;
+  background: none;
+}
+
+.profile-stat strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-stat span {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.profile-stat.up strong { color: #4ade80; }
+.profile-stat.down strong { color: #f87171; }
+
+.profile-divider {
+  margin: 16px 0;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.profile-section {
+  margin-top: 16px;
+}
+
+.profile-section h4 {
+  margin-bottom: 8px;
+  color: #fde68a;
+  font-size: 0.85rem;
+}
+
+.profile-section h4 small {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.profile-form {
+  display: flex;
+  gap: 6px;
+}
+
+.profile-form span {
+  flex: 0 1 64px;
+  padding: 5px 0;
+  border-radius: 6px;
+  background: rgba(148, 163, 184, 0.2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.profile-form .up { background: rgba(34, 197, 94, 0.22); color: #86efac; }
+.profile-form .down { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+
+.profile-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.profile-badge {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: rgba(30, 41, 59, 0.7);
+  font-size: 1.2rem;
+  cursor: help;
+}
+
+.profile-badge.active {
+  border-color: var(--accent);
+  background: rgba(245, 158, 11, 0.18);
+}
+
+/* Yükseklik sabit: rozetler arasında gezerken pencere zıplamasın */
+.profile-badge-info {
+  min-height: 4em;
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.profile-badge-info strong { color: var(--text-main); }
+.profile-badge-info em { display: block; color: var(--accent); font-style: normal; }
+
+@media (max-width: 480px) {
+  .profile-stats:not(.main) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .profile-stats.main {
+    grid-template-columns: repeat(3, 44px);
+    gap: 2px;
+  }
+
+  .profile-head {
+    gap: 10px;
+  }
+
+  .profile-photo {
+    width: 64px;
+    height: 64px;
+    font-size: 1.7rem;
+  }
+
+  .profile-names h3 {
+    font-size: 1.15rem;
+  }
+}

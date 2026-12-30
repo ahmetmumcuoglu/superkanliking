@@ -12,13 +12,14 @@
 // puandan kesin anlaşılanlar sayılır. noStats işaretli eller hiç sayılmaz. Karta bağlı olanlar yalnız kart kaydı olan ellerden hesaplanır.
 // =========================================================
 import { GAME_TYPES, PLAYER_COUNT, SUITS, TRUMP_GAMES, getMode, isHeart, isMan, isQueen, readCardRecord, splitGameType } from "./rules.js";
-import { getNameKey, getPlayerName, isDown, isUp, sortHistory } from "./history.js";
+import { isDown, isUp, sortHistory } from "./history.js";
+import { getNameKey, getPlayerName } from "./players.js";
 
 const ownHands = (game, seat, isTrump) => game.hands.filter(h => h.selector === seat && h.isTrump === isTrump);
-const multiplier = (game, hand, seat) => (hand.selector === seat ? game.mode.selectorMultiplier : 1);
+export const multiplier = (game, hand, seat) => (hand.selector === seat ? game.mode.selectorMultiplier : 1);
 
 // Bu elde K♥: { from: atan (bilinmiyorsa null), to: yiyen }; yoksa null
-function getRifki(hand, mode) {
+export function getRifki(hand, mode) {
   if (!hand.types.includes("rifki")) return null;
   const trick = hand.tricks.find(t => t.rifkiFrom != null);
   if (trick) return { from: trick.rifkiFrom, to: trick.seat };
@@ -140,6 +141,13 @@ function readHand(hand) {
   };
 }
 
+// Geçmiş kaydını hesaplamalara hazırlar
+export const readGame = record => ({
+  mode: getMode(record),
+  totals: record.totals,
+  hands: (record.hands || []).filter(h => !h.noStats).map(readHand)
+});
+
 // Tek modun kayıtlarından: [{ id, category, icon, title, desc, ranking: [{ name, value }] }], sıralama iyiden kötüye
 export function getAchievements(records, modeId) {
   const mode = getMode({ mode: modeId });
@@ -148,7 +156,7 @@ export function getAchievements(records, modeId) {
   const runs = new Map();   // "achievement|oyuncu" -> süren seri
 
   for (const record of sortHistory(records).reverse()) { // eskiden yeniye
-    const game = { mode, totals: record.totals, hands: (record.hands || []).filter(h => !h.noStats).map(readHand) };
+    const game = { ...readGame(record), mode };
     record.players.forEach((name, seat) => {
       const player = getNameKey(name);
       names.set(player, getPlayerName(name));

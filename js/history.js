@@ -4,6 +4,7 @@
 // odada yeni oyun başlasa da kalır. Kimlik oyunun içeriğinden hesaplandığı için dört
 // oyuncunun tarayıcısı da aynı kaydı üretir ve oyun iki kez sayılmaz.
 // =========================================================
+import { getNameKey, getPlayerName } from "./players.js";
 import { getMode, getTotalScoreboardPoints } from "./rules.js";
 import { state } from "./state.js";
 
@@ -27,15 +28,6 @@ function buildHandRecord(row) {
     cards: row.cards, left: row.left };
   return Object.fromEntries(Object.entries(hand).filter(([, value]) => value != null));
 }
-
-// Aynı kişinin farklı oyunlarda kullandığı adlar (küçük harfle): istatistiklerde tek oyuncu sayılır
-const NAME_ALIASES = { mandalina: "Ahmet", menemen: "Ahmet", gokce: "gg", "gökçe": "gg", karpuz: "gg", karpuzz: "gg" };
-
-// İstatistiklerde gösterilecek ad
-export const getPlayerName = name => NAME_ALIASES[name.trim().toLocaleLowerCase("tr")] || name.trim();
-
-// Aynı kişi ada göre tanınır (büyük/küçük harf fark etmez, takma adlar birleştirilir)
-export const getNameKey = name => getPlayerName(name).toLocaleLowerCase("tr");
 
 export function getHistoryId(room) {
   const names = [0, 1, 2, 3].map(i => room.players?.[i]?.name);

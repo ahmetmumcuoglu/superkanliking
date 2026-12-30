@@ -10,6 +10,7 @@ import { initUndo } from "./undo.js";
 import { initCardAssist } from "./ui/card-assist.js";
 import { initHistory } from "./ui/history.js";
 import { initLastTrickWidget } from "./ui/last-trick.js";
+import { initProfile } from "./ui/profile.js";
 import { initScoreboard } from "./ui/scoreboard.js";
 import { initGameSchedule } from "./ui/schedule.js";
 
@@ -19,6 +20,7 @@ initManualFinish();
 initNewGame();
 initUndo();
 initHistory();
+initProfile();
 initLastTrickWidget();
 initScoreboard();
 initGameSchedule();

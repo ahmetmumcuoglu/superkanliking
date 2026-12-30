@@ -6,8 +6,7 @@ import { db } from "../firebase.js";
 import { ACHIEVEMENT_CATEGORIES, getAchievements } from "../achievements.js";
 import { MODES, getMode } from "../rules.js";
 import { getPlayerStats, isUp, sortHistory } from "../history.js";
-
-const escapeHTML = text => String(text).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+import { escapeHTML, renderPlayerLink } from "./common.js";
 
 const formatDate = ms => ms
   ? new Date(ms).toLocaleString("tr-TR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })
@@ -32,9 +31,9 @@ function renderAchievementItemsHTML(achievements) {
           <div class="achievement-title">${title}</div>
           <div class="achievement-desc">${desc}</div>
           ${ranking.length
-            ? `<div class="achievement-best">${leaders.map(r => escapeHTML(r.name)).join(", ")} <strong>${best}</strong></div>`
+            ? `<div class="achievement-best">${leaders.map(r => renderPlayerLink(r.name)).join(", ")} <strong>${best}</strong></div>`
             : `<div class="achievement-desc">Henüz kimse yok</div>`}
-          ${others.length ? `<div class="achievement-desc">${others.map(r => `${escapeHTML(r.name)} ${r.value}`).join(" · ")}</div>` : ""}
+          ${others.length ? `<div class="achievement-desc">${others.map(r => `${renderPlayerLink(r.name)} ${r.value}`).join(" · ")}</div>` : ""}
         </div>
       </li>`;
   }).join("");
@@ -55,7 +54,7 @@ export function renderHistoryHTML(allRecords, modeId = null) {
 
   const statsRows = getPlayerStats(records).map(p => `
     <tr>
-      <td>${escapeHTML(p.name)}</td>
+      <td>${renderPlayerLink(p.name)}</td>
       <td><strong>${p.ups}</strong></td>
       <td>${p.downs}</td>
       <td>${p.games}</td>
@@ -82,6 +81,11 @@ export function renderHistoryHTML(allRecords, modeId = null) {
     <ul class="history-list">${games}</ul>`;
 }
 
+export async function loadHistoryRecords() {
+  const snap = await db.ref("history").once("value");
+  return Object.values(snap.val() || {});
+}
+
 export function initHistory() {
   const modal = document.getElementById("history-modal");
   const content = document.getElementById("history-content");
@@ -96,8 +100,7 @@ export function initHistory() {
     content.innerHTML = `<p class="modal-desc">Yükleniyor...</p>`;
     modal.classList.remove("hidden");
     try {
-      const snap = await db.ref("history").once("value");
-      records = Object.values(snap.val() || {});
+      records = await loadHistoryRecords();
       content.innerHTML = renderHistoryHTML(records);
     } catch (err) {
       console.error(err);

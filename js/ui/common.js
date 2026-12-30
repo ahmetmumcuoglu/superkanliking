@@ -6,6 +6,11 @@ import { RANK_LABELS, SUIT_SYMBOLS } from "../rules.js";
 import { state } from "../state.js";
 import { cardFaceSVG } from "./card-art.js";
 
+export const escapeHTML = text => String(text).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+
+// Tıklanınca oyuncunun profilini açan isim (js/ui/profile.js)
+export const renderPlayerLink = name => `<button type="button" class="player-link" data-player="${escapeHTML(name)}" title="Profili aç">${escapeHTML(name)}</button>`;
+
 export function showToast(msg) {
   const toast = document.getElementById("toast");
   toast.textContent = msg;
