@@ -1,8 +1,9 @@
 // 9. PUAN TABLOSU POP-UP
 // =========================================================
 // Puan tablosu butonlarını bağlar
-import { getMode, getSelectionMarks, isTrumpRow } from "../rules.js";
+import { getMode, getRemainingPenaltyGames, getSelectionMarks, isPerHandSelection, isTrumpRow } from "../rules.js";
 import { state } from "../state.js";
+import { penaltyIconSVG } from "./penalty-icons.js";
 import { prefersReducedMotion } from "./penalty-effects.js";
 import { escapeHTML, renderAvatarHTML, renderSelectionMarksHTML } from "./common.js";
 
@@ -16,6 +17,23 @@ export function initScoreboard() {
   document.getElementById("btn-close-scoreboard").addEventListener("click", () => {
     document.getElementById("scoreboard-modal").classList.add("hidden");
   });
+}
+
+// Oyunun el başında seçildiği modlarda (Klasik King, Çift Ceza) hangi cezanın kaç kez daha oynanacağı:
+// her ceza hakkı bir imge, oynananlar soluk.
+// Süper Kanlı'da tüm sıra baştan bellidir, üst bardaki listede görünür.
+function renderRemainingGamesHTML(room) {
+  if (!isPerHandSelection(getMode(room)) || room.status === "finished") return "";
+  return `
+    <section class="remaining-games">
+      <h4>Kalan Cezalar</h4>
+      <ul>
+        ${getRemainingPenaltyGames(room).map(({ type, label, quota, left }) => `
+          <li role="img" aria-label="${label}: ${left} kaldı" title="${label}: ${left} kaldı">
+            ${Array.from({ length: quota }, (_, i) => penaltyIconSVG(type, i < left ? "" : "used")).join("")}
+          </li>`).join("")}
+      </ul>
+    </section>`;
 }
 
 // Ceza elleri ve koz elleri iki ayrı tabloda yan yana; her tablonun altında kendi toplamı,
@@ -75,7 +93,10 @@ export function renderScoreboard(room) {
   document.getElementById("scoreboard-content").innerHTML = `
     <div class="score-tables">
       ${table("Ceza", penaltyRows, penaltyTotals, "CEZA TOPLAMI", penaltyPerPlayer, 0, "Henüz ceza eli oynanmadı")}
-      ${table("Koz", trumpRows, trumpTotals, "KOZ TOPLAMI", 0, trumpPerPlayer, "Henüz koz eli oynanmadı")}
+      <div>
+        ${table("Koz", trumpRows, trumpTotals, "KOZ TOPLAMI", 0, trumpPerPlayer, "Henüz koz eli oynanmadı")}
+        ${renderRemainingGamesHTML(room)}
+      </div>
     </div>
     <table class="score-table score-grand-total">
       <tbody>

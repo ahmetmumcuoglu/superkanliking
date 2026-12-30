@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  MODES, applyGameChoice, buildHandFinishFields, buildHandStartFields, computeTrickResult, fullDeck, getGameChoices,
+  MODES, applyGameChoice, buildHandFinishFields, buildHandStartFields, computeTrickResult, fullDeck, getGameChoices, getRemainingPenaltyGames,
   getPlayableCardIds, getRemainingPenaltyCards, getSelectionMarks, getTrickPenaltyCards, isTrumpPlayed, validateCardPlay
 } from "../js/rules.js";
 import { c, makeRoom, penaltyGame, seededRandom, trumpGame } from "./helpers.js";
@@ -138,4 +138,19 @@ test("15 ceza çiftinin hepsi rastgele oynanınca toplam puan doğru, oyuncu hi�
     }
     assert.equal(r.handPoints.reduce((x, y) => x + y, 0), total[a] + total[b], `${a}+${b}`);
   }
+});
+
+test("Kalan cezalar: iki ceza da düşer, oynanan el sayılır ama iki kez sayılmaz, koz etkilemez", () => {
+  const left = r => Object.fromEntries(getRemainingPenaltyGames(r).map(g => [g.type, g.left]));
+  const scoreboard = [
+    { handNo: 1, gameType: "no_hearts+rifki", isTrump: false, points: [0, 0, 0, 0] },
+    { handNo: 2, gameType: "trump_S", isTrump: true, points: [0, 0, 0, 0] }
+  ];
+  const all = Object.fromEntries(TYPES.map(type => [type, 4]));
+  const playing = room("rifki+no_tricks", { status: "playing", handNumber: 3, scoreboard });
+  assert.deepEqual(left(playing), { ...all, no_hearts: 3, rifki: 2, no_tricks: 3 });
+  // El bitip tabloya yazılınca aynı el yeniden düşülmez
+  const summary = { ...playing, status: "round_summary", scoreboard: [...scoreboard, { handNo: 3, gameType: "rifki+no_tricks", isTrump: false, points: [0, 0, 0, 0] }] };
+  assert.deepEqual(left(summary), left(playing));
+  assert.deepEqual(left({ ...playing, status: "select_game", currentGame: null }), { ...all, no_hearts: 3, rifki: 3 });
 });

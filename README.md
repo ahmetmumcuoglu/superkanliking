@@ -61,6 +61,7 @@ js/
     penalty-effects.js   Rıfkı finalleri ve diğer ceza ellerinin efektleri
     history.js        "Geçmiş Oyunlar" penceresi (lobi ve oyun içi)
     profile.js        Oyuncu profili penceresi
+    penalty-icons.js  Ceza imgeleri (puan tablosundaki Kalan Cezalar)
     motion.js         Dağıtma ve kart atma hareketleri
     sound.js          Kart, el alma ve sıra sesleri (⋯ menüsünden açılır)
     modal.js          Pencerelerin ortak kapanışı (Esc, dışına dokunma)

@@ -1643,6 +1643,45 @@ html, body {
   white-space: nowrap;
 }
 
+/* Koz tablosunun altında: hangi ceza kaç kez daha oynanacak */
+.remaining-games {
+  margin-top: 14px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--inset);
+}
+
+.remaining-games h4 {
+  margin-bottom: 8px;
+  color: #ffdf9e;
+  font-family: var(--serif);
+  font-size: 1rem;
+}
+
+/* Bir satırda üç ceza; her cezanın hakları yan yana */
+.remaining-games ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  list-style: none;
+}
+
+.remaining-games li {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+
+.penalty-icon {
+  flex: 0 1 28px;
+  min-width: 0;
+}
+
+.penalty-icon.used {
+  opacity: 0.22;
+}
+
 /* Klasik King takip işaretleri (puan tablosu ve masa): ceza üçgenleri ve koz daireleri.
    Kullanılan hak dolu, kullanılmayan silik ama seçilebilir */
 .selection-marks {

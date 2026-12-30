@@ -752,6 +752,21 @@ export function buildHandStartFields(room, handNumber, selectorIndex, hands, gam
   };
 }
 
+// Her cezanın kaç kez daha oynanacağı: [{ type, label, quota, left }]. Oynanmakta olan el de oynanmış sayılır.
+export function getRemainingPenaltyGames(room) {
+  const board = room.scoreboard || [];
+  const played = board.map(row => row.gameType);
+  if (room.status === "playing" && room.currentGame && !board.some(row => row.handNo === room.handNumber)) {
+    played.push(room.currentGame.type);
+  }
+  return Object.entries(getMode(room).penaltyQuota).map(([type, quota]) => ({
+    type,
+    label: GAME_TYPES[type].label,
+    quota,
+    left: Math.max(0, quota - played.filter(gameType => splitGameType(gameType).includes(type)).length)
+  }));
+}
+
 // Oyuncunun bu elde seçebileceği oyunlar. Kullanılan haklar puan tablosundan sayılır,
 // böylece geri alınan bir elin hakkı da kendiliğinden geri gelir.
 // Çift Ceza'da aynı ceza bir elde iki kez oynanamaz: bir cezanın kalan sayısı kalan ceza eli
@@ -766,12 +781,7 @@ export function getGameChoices(room, seat) {
   const penaltyHandsLeft = mode.penaltyHands - board.filter(row => !isTrumpRow(mode, row)).length;
   const trumpLocked = room.handNumber <= (mode.trumpFreeHands || 0);
 
-  const penalties = penaltiesLeft === 0 ? [] : Object.entries(mode.penaltyQuota)
-    .map(([type, quota]) => ({
-      type,
-      label: GAME_TYPES[type].label,
-      left: quota - board.filter(row => splitGameType(row.gameType).includes(type)).length
-    }))
+  const penalties = penaltiesLeft === 0 ? [] : getRemainingPenaltyGames(room)
     .filter(choice => choice.left > 0)
     .map(choice => ({ ...choice, forced: perHand > 1 && choice.left >= penaltyHandsLeft }));
   const trumps = trumpsLeft === 0 || trumpLocked ? [] : Object.values(TRUMP_GAMES);
