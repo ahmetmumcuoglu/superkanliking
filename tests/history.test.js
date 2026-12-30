@@ -1,7 +1,7 @@
 // Geçmiş oyunlar: kayıt, kimlik ve galibiyet sayıları (js/history.js)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildHistoryRecord, getHistoryId, getPlayerStats, getWinnerSeats, saveFinishedGame, sortHistory } from "../js/history.js";
+import { buildHistoryRecord, getHistoryId, getPlayerStats, saveFinishedGame, sortHistory } from "../js/history.js";
 import { state } from "../js/state.js";
 import { makeRoom } from "./helpers.js";
 
@@ -32,15 +32,25 @@ test("Kimlik aynı oyunda aynı, farklı oyunda farklı", () => {
   assert.notEqual(getHistoryId(finished()), getHistoryId(finished({ scoreboard: [{ points: [1, 1, 1, 1] }] })));
 });
 
-test("Galibiyetler ada göre sayılır, beraberlikte ikisi de kazanır", () => {
-  assert.deepEqual(getWinnerSeats([5, 5, 1, 0]), [0, 1]);
+test("Çıkma ve batma ada göre sayılır; 0 ikisi de değildir", () => {
   const stats = getPlayerStats([
-    { finishedAt: 1, players: ["selim", "B", "C", "D"], totals: [9, 1, 1, 1] },
-    { finishedAt: 2, players: ["B", "Selim", "C", "E"], totals: [7, 7, 0, 0] }
+    { finishedAt: 1, players: ["selim", "B", "C", "D"], totals: [9, 1, -1, 0] },
+    { finishedAt: 2, players: ["B", "Selim", "C", "E"], totals: [-7, 7, -5, -2] }
   ]);
-  assert.deepEqual(stats[0], { name: "Selim", games: 2, wins: 2 });
-  assert.deepEqual(stats[1], { name: "B", games: 2, wins: 1 });
-  assert.deepEqual(stats.find(s => s.name === "E"), { name: "E", games: 1, wins: 0 });
+  assert.deepEqual(stats[0], { name: "Selim", games: 2, ups: 2, downs: 0 });
+  assert.deepEqual(stats.find(s => s.name === "B"), { name: "B", games: 2, ups: 1, downs: 1 });
+  assert.deepEqual(stats.find(s => s.name === "C"), { name: "C", games: 2, ups: 0, downs: 2 });
+  assert.deepEqual(stats.find(s => s.name === "D"), { name: "D", games: 1, ups: 0, downs: 0 });
+});
+
+test("Takma adlar tek oyuncuda toplanır", () => {
+  const stats = getPlayerStats([
+    { finishedAt: 1, players: ["Selim", "Celal", "Mandalina", "Karpuz"], totals: [0, 0, 9, 0] },
+    { finishedAt: 2, players: ["Selim", "Celal", "Menemen", "gokce"], totals: [0, 0, 0, 9] },
+    { finishedAt: 3, players: ["Selim", "Celal", "ahmet", "GG"], totals: [0, 0, 0, 9] }
+  ]);
+  assert.equal(stats.length, 4);
+  assert.deepEqual(stats.slice(0, 2).map(s => [s.name.toLowerCase(), s.games, s.ups]), [["gg", 3, 2], ["ahmet", 3, 1]]);
 });
 
 test("Liste yeniden eskiye, tarihsizler sonda", () => {

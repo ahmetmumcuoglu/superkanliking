@@ -1,11 +1,11 @@
 // =========================================================
 // GEÇMİŞ OYUNLAR PENCERESİ (lobi)
-// Her mod için ayrı sekme: galibiyet tablosu, achievementlar ve biten oyunlar.
+// Her mod için ayrı sekme: çıkma/batma tablosu, achievementlar ve biten oyunlar.
 // =========================================================
 import { db } from "../firebase.js";
 import { getAchievements } from "../achievements.js";
 import { MODES, getMode } from "../rules.js";
-import { getPlayerStats, getWinnerSeats, sortHistory } from "../history.js";
+import { getPlayerStats, isUp, sortHistory } from "../history.js";
 
 const escapeHTML = text => String(text).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
 
@@ -49,27 +49,26 @@ export function renderHistoryHTML(allRecords, modeId = null) {
   const statsRows = getPlayerStats(records).map(p => `
     <tr>
       <td>${escapeHTML(p.name)}</td>
-      <td><strong>${p.wins}</strong></td>
+      <td><strong>${p.ups}</strong></td>
+      <td>${p.downs}</td>
       <td>${p.games}</td>
-      <td>%${Math.round((p.wins / p.games) * 100)}</td>
     </tr>`).join("");
 
   const games = sortHistory(records).map(record => {
-    const winners = getWinnerSeats(record.totals);
     const order = [0, 1, 2, 3].sort((a, b) => record.totals[b] - record.totals[a]);
     return `
       <li class="history-game">
         <div class="history-meta">${formatDate(record.finishedAt)} · Oda ${escapeHTML(record.code)}</div>
         <div class="history-scores">
-          ${order.map(i => `<span class="${winners.includes(i) ? "winner" : ""}">${winners.includes(i) ? "🏆 " : ""}${escapeHTML(record.players[i])} <strong>${Number(record.totals[i])}</strong></span>`).join("")}
+          ${order.map(i => `<span class="${isUp(record, i) ? "up" : ""}">${escapeHTML(record.players[i])} <strong>${Number(record.totals[i])}</strong></span>`).join("")}
         </div>
       </li>`;
   }).join("");
 
   return `${tabs}
-    <h4 class="history-heading">Kim kaç kez kazandı</h4>
+    <h4 class="history-heading">Çıkma ve batma</h4>
     <table class="score-table">
-      <thead><tr><th>Oyuncu</th><th>Galibiyet</th><th>Oyun</th><th>Oran</th></tr></thead>
+      <thead><tr><th>Oyuncu</th><th>Çıkma</th><th>Batma</th><th>Oyun</th></tr></thead>
       <tbody>${statsRows}</tbody>
     </table>${achievements}
     <h4 class="history-heading">Oyunlar (${records.length})</h4>

@@ -28,8 +28,14 @@ function buildHandRecord(row) {
   return Object.fromEntries(Object.entries(hand).filter(([, value]) => value != null));
 }
 
-// Aynı kişi ada göre tanınır (büyük/küçük harf fark etmez)
-export const getNameKey = name => name.trim().toLocaleLowerCase("tr");
+// Aynı kişinin farklı oyunlarda kullandığı adlar (küçük harfle): istatistiklerde tek oyuncu sayılır
+const NAME_ALIASES = { mandalina: "Ahmet", menemen: "Ahmet", gokce: "gg", "gökçe": "gg", karpuz: "gg", karpuzz: "gg" };
+
+// İstatistiklerde gösterilecek ad
+export const getPlayerName = name => NAME_ALIASES[name.trim().toLocaleLowerCase("tr")] || name.trim();
+
+// Aynı kişi ada göre tanınır (büyük/küçük harf fark etmez, takma adlar birleştirilir)
+export const getNameKey = name => getPlayerName(name).toLocaleLowerCase("tr");
 
 export function getHistoryId(room) {
   const names = [0, 1, 2, 3].map(i => room.players?.[i]?.name);
@@ -39,32 +45,30 @@ export function getHistoryId(room) {
   return `${room.code}-${room.gameNo || 1}-${hash.toString(36)}`;
 }
 
-// En yüksek toplamı alan(lar); beraberlikte hepsi kazanmış sayılır
-export function getWinnerSeats(totals) {
-  const best = Math.max(...totals);
-  return totals.map((_, i) => i).filter(i => totals[i] === best);
-}
+// Çıkma: oyunu artı puanla bitirmek; batma: eksi puanla bitirmek
+export const isUp = (record, seat) => record.totals[seat] > 0;
+export const isDown = (record, seat) => record.totals[seat] < 0;
 
-// Yeniden eskiye; tarihi olmayanlar en sonda
+// Yeniden eskiye; tarihi olmayanlar en sonda. order: sonradan eklenen tarihsiz oyunların kendi arasındaki sırası
 export function sortHistory(records) {
-  return [...records].sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0));
+  return [...records].sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0) || (b.order || 0) - (a.order || 0));
 }
 
-// Oyuncu başına oyun ve galibiyet sayısı. Aynı kişi ada göre tanınır (büyük/küçük harf fark etmez).
+// Oyuncu başına oyun, çıkma ve batma sayısı. Aynı kişi ada göre tanınır (büyük/küçük harf fark etmez).
 export function getPlayerStats(records) {
   const stats = new Map();
   for (const record of sortHistory(records)) {
-    const winners = getWinnerSeats(record.totals);
     record.players.forEach((name, seat) => {
       const key = getNameKey(name);
-      if (!stats.has(key)) stats.set(key, { name: name.trim(), games: 0, wins: 0 });
+      if (!stats.has(key)) stats.set(key, { name: getPlayerName(name), games: 0, ups: 0, downs: 0 });
       const entry = stats.get(key);
       entry.games++;
-      if (winners.includes(seat)) entry.wins++;
+      if (isUp(record, seat)) entry.ups++;
+      if (isDown(record, seat)) entry.downs++;
     });
   }
   return [...stats.values()].sort((a, b) =>
-    b.wins - a.wins || a.games - b.games || a.name.localeCompare(b.name, "tr"));
+    b.ups - a.ups || a.downs - b.downs || a.name.localeCompare(b.name, "tr"));
 }
 
 const handledIds = new Set();

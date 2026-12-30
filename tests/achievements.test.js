@@ -30,12 +30,12 @@ test("Rıfkı: yiyen, kendi yiyen, yediren; tur kaydı yoksa yalnız yiyen sayı
   assert.deepEqual(rank(r, "rifki_avcisi"), [["A", 1]]);
 });
 
-test("Çıkma, batma, zirve, dip; tam 0 ikisine de sayılmaz", () => {
+test("Çıkma, batma, dip; tam 0 ikisine de sayılmaz", () => {
   const r = [game([], [100, 0, -100, 0]), game([], [50, 0, -150, 100])];
   assert.deepEqual(rank(r, "cikma"), [["A", 2], ["D", 1]]);
   assert.deepEqual(rank(r, "batma"), [["C", 2]]);
-  assert.deepEqual(rank(r, "en_yuksek")[0], ["A", 100]);
   assert.deepEqual(rank(r, "en_dusuk")[0], ["C", -150]);
+  assert.deepEqual(rank([game([hand("trump_S", [0, 0, 600, 0], { noStats: true })])], "koz_krali"), []);
 });
 
 test("Tertemiz, Koz Kralı (2x düşülür, elle bitirilen sayılmaz) ve Blöfçü", () => {

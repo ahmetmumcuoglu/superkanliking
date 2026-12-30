@@ -4,13 +4,13 @@
 // yazılmaz. Yeni bir achievement için ACHIEVEMENTS'a kayıt eklemek yeterli, eski oyunlar da sayılır.
 //
 //   type    "sum": değerler toplanır | "max" / "min": en yüksek / en düşük tek değer
-//   values  (game, seat) => bir oyundan gelen değerler. game: { totals, winners, hands, mode }
+//   values  (game, seat) => bir oyundan gelen değerler. game: { totals, hands, mode }
 //   modes   Yalnız bu koşulu sağlayan modlarda gösterilir (yoksa hepsinde)
 // Geçmişe eskiden yazılmış veya elle bitirilmiş ellerde tur kaydı yoktur; bu ellerden yalnızca
-// puandan kesin anlaşılanlar sayılır. Karta bağlı olanlar yalnız kart kaydı olan ellerden hesaplanır.
+// puandan kesin anlaşılanlar sayılır. noStats işaretli eller hiç sayılmaz. Karta bağlı olanlar yalnız kart kaydı olan ellerden hesaplanır.
 // =========================================================
 import { GAME_TYPES, PLAYER_COUNT, SUITS, TRUMP_GAMES, getMode, isQueen, readCardRecord, splitGameType } from "./rules.js";
-import { getNameKey, getWinnerSeats, sortHistory } from "./history.js";
+import { getNameKey, getPlayerName, isDown, isUp, sortHistory } from "./history.js";
 
 const ownHands = (game, seat, isTrump) => game.hands.filter(h => h.selector === seat && h.isTrump === isTrump);
 const multiplier = (game, hand, seat) => (hand.selector === seat ? game.mode.selectorMultiplier : 1);
@@ -25,10 +25,10 @@ function getRifki(hand) {
   return hand.types.length === 1 && eaters.length === 1 ? { from: null, to: eaters[0] } : null;
 }
 
-// Cezalar bittiğinde sonuncu olup oyunu kazandı mı (önce tüm cezaların oynandığı modlarda)
+// Cezalar bittiğinde sonuncu olup oyunu artıda bitirdi mi (önce tüm cezaların oynandığı modlarda)
 function isComeback(game, seat) {
   const penalties = game.hands.filter(h => !h.isTrump);
-  if (penalties.length !== game.mode.penaltyHands || !game.winners.includes(seat)) return false;
+  if (penalties.length !== game.mode.penaltyHands || !isUp(game, seat)) return false;
   const totals = [0, 1, 2, 3].map(s => penalties.reduce((sum, h) => sum + h.points[s], 0));
   return totals[seat] === Math.min(...totals) && totals.some(t => t > totals[seat]);
 }
@@ -55,19 +55,18 @@ export const ACHIEVEMENTS = [
   { id: "rifki_avcisi", icon: "🎯", title: "Rıfkı Avcısı", desc: "Rıfkı'yı başkasına yedirme sayısı", type: "sum",
     values: (g, s) => g.hands.flatMap(h => { const r = getRifki(h); return countIf(r?.from === s && r.to !== s); }) },
   { id: "cikma", icon: "📈", title: "Çıkma", desc: "Oyunu artı puanla bitirme sayısı", type: "sum",
-    values: (g, s) => countIf(g.totals[s] > 0) },
+    values: (g, s) => countIf(isUp(g, s)) },
   { id: "batma", icon: "📉", title: "Batma", desc: "Oyunu eksi puanla bitirme sayısı", type: "sum",
-    values: (g, s) => countIf(g.totals[s] < 0) },
+    values: (g, s) => countIf(isDown(g, s)) },
   { id: "tertemiz", icon: "🧼", title: "Tertemiz", desc: "Bir oyunda 0 puanla kapattığı en fazla ceza eli", type: "max",
     values: (g, s) => nonZero([g.hands.filter(h => !h.isTrump && h.points[s] === 0).length]) },
   { id: "koz_krali", icon: "👑", title: "Koz Kralı", desc: "Tek koz elinde aldığı en fazla el", type: "max",
     values: (g, s) => nonZero(g.hands.filter(h => h.isTrump && !h.manual)
       .map(h => h.points[s] / (g.mode.points.trump * multiplier(g, h, s)))) },
-  { id: "dipten_donus", icon: "🚀", title: "Dipten Dönüş", desc: "Cezalar bittiğinde sonuncuyken kazandığı oyun", type: "sum",
+  { id: "dipten_donus", icon: "🚀", title: "Dipten Dönüş", desc: "Cezalar bittiğinde sonuncuyken çıktığı oyun", type: "sum",
     modes: mode => mode.selection === "draft_upfront", values: (g, s) => countIf(isComeback(g, s)) },
   { id: "blofcu", icon: "🃏", title: "Blöfçü", desc: "Reddedilen \"Eli Aç\" iddiası", type: "sum",
     values: (g, s) => g.hands.flatMap(h => h.bluffs.filter(seat => seat === s).map(() => 1)) },
-  { id: "en_yuksek", icon: "🏔️", title: "Zirve", desc: "En yüksek oyun sonu puanı", type: "max", values: (g, s) => [g.totals[s]] },
   { id: "en_dusuk", icon: "🌊", title: "Dip", desc: "En düşük oyun sonu puanı", type: "min", values: (g, s) => [g.totals[s]] },
   { id: "koz_zengini", icon: "💎", title: "Koz Zengini", desc: "Bir koz elinde eline gelen en fazla koz", type: "max",
     values: (g, s) => nonZero(cardHands(g).filter(h => h.isTrump)
@@ -85,12 +84,13 @@ export const ACHIEVEMENTS = [
     values: (g, s) => cardTricks(cardHands(g).filter(h => h.types.includes("no_queens")))
       .flatMap(t => countIf(t.winner.seat !== s && t.plays.some(p => p.seat === s && isQueen(p.card)))) },
   // Seri oyunlar arasında sayıldığı için ayrı hesaplanır
-  { id: "seri", icon: "🔥", title: "Seri", desc: "Üst üste en fazla galibiyet", type: "streak" }
+  { id: "seri", icon: "🔥", title: "Seri", desc: "Üst üste en fazla çıkma", type: "streak" }
 ];
 
 const typesByLabel = Object.fromEntries([
   ...Object.entries(GAME_TYPES).map(([type, g]) => [g.label, type]),
-  ...Object.values(TRUMP_GAMES).map(t => [t.label, t.id])
+  ...Object.values(TRUMP_GAMES).map(t => [t.label, t.id]),
+  ["Koz Sinek ☘", "trump_C"] // eski sürümün yazımı
 ]);
 
 // Kayıttaki eli hesaplamalar için tamamlar (Firebase boş alanları saklamaz)
@@ -117,18 +117,18 @@ export function getAchievements(records, modeId) {
   const mode = getMode({ mode: modeId });
   const names = new Map();  // anahtar -> en son kullanılan ad
   const values = new Map(); // "achievement|oyuncu" -> değer
-  const runs = new Map();   // oyuncu -> süren galibiyet serisi
+  const runs = new Map();   // oyuncu -> süren çıkma serisi
 
   for (const record of sortHistory(records).reverse()) { // eskiden yeniye
-    const game = { mode, totals: record.totals, winners: getWinnerSeats(record.totals), hands: (record.hands || []).map(readHand) };
+    const game = { mode, totals: record.totals, hands: (record.hands || []).filter(h => !h.noStats).map(readHand) };
     record.players.forEach((name, seat) => {
       const player = getNameKey(name);
-      names.set(player, name.trim());
+      names.set(player, getPlayerName(name));
       for (const a of ACHIEVEMENTS) {
         const key = `${a.id}|${player}`;
         let found;
         if (a.type === "streak") {
-          runs.set(player, game.winners.includes(seat) ? (runs.get(player) || 0) + 1 : 0);
+          runs.set(player, isUp(game, seat) ? (runs.get(player) || 0) + 1 : 0);
           found = nonZero([runs.get(player)]);
         } else found = a.values(game, seat);
         for (const value of found) {

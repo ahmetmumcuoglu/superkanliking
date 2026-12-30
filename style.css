@@ -291,7 +291,7 @@ html, body {
   font-size: 0.85rem;
 }
 
-.history-scores .winner {
+.history-scores .up {
   color: var(--accent);
 }
 
