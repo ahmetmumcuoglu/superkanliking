@@ -130,7 +130,7 @@ export async function dealCardsAndStartSelection(room, handNumber, selectorIndex
   const mode = getMode(room);
   const hands = dealHands();
 
-  // Klasik King: kartlar dağıtılır, sırası gelen oyuncu eline bakıp oyunu seçer
+  // Klasik King, Çift Ceza: kartlar dağıtılır, sırası gelen oyuncu eline bakıp oyunu seçer
   if (isPerHandSelection(mode)) {
     await state.roomRef.update(buildHandStartFields(room, handNumber, selectorIndex, hands));
     return;

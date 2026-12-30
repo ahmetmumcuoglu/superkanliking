@@ -1,6 +1,6 @@
 // BİTEN EL: ŞEFFAFLAŞMA & KARTLARIN ALANA UÇMASI (ceza kartları / kozda tüm el)
 // =========================================================
-import { getMode, getTrickPenaltyCards, getTrickWinner } from "../rules.js";
+import { getMode, getTrickPenaltyCards, getTrickPenaltyHits, getTrickWinner } from "../rules.js";
 import { state } from "../state.js";
 import { getSeatPosition } from "./common.js";
 import { getRifkiScenario, playPenaltyBurst, playRifkiFinale, reserveRifkiFinale } from "./penalty-effects.js";
@@ -38,6 +38,8 @@ export function trackCompletedTrick(room) {
   if (isTrump) Object.assign(flyingTrick, { key, seat: winner.seat });
   else penaltyCards.forEach(c => flyingPenaltyIds.add(c.id));
 
+  const hits = getTrickPenaltyHits(trick, room.currentGame, room.trickNumber, getMode(room));
+
   const rifki = getRifkiScenario(room, trick);
   if (rifki) reserveRifkiFinale(TRICK_SHOW_MS);
 
@@ -49,7 +51,7 @@ export function trackCompletedTrick(room) {
     document.querySelectorAll(".center-felt .trick-slot").forEach(slot => {
       if (slot.querySelector(".card")) slot.classList.add("finished");
     });
-    animatePenaltyCards(penaltyCards, trick, winner.seat, room.currentGame, rifki);
+    animatePenaltyCards(penaltyCards, trick, winner.seat, hits, rifki);
   }, TRICK_SHOW_MS);
 
   return false;
@@ -62,7 +64,7 @@ export function resetTrickAnimations() {
   Object.assign(flyingTrick, { key: null, seat: null });
 }
 
-export function animatePenaltyCards(penaltyCards, trick, winnerSeat, game = null, rifki = null) {
+export function animatePenaltyCards(penaltyCards, trick, winnerSeat, hits = [], rifki = null) {
   const done = () => {
     penaltyCards.forEach(c => flyingPenaltyIds.delete(c.id));
     Object.assign(flyingTrick, { key: null, seat: null });
@@ -117,7 +119,7 @@ export function animatePenaltyCards(penaltyCards, trick, winnerSeat, game = null
 
   Promise.all(animations).then(() => {
     done();
-    playPenaltyBurst(game, penaltyCards.length, { x: tx, y: ty });
+    hits.forEach(hit => playPenaltyBurst(hit, { x: tx, y: ty }));
     // Kutu yeniden çizildiği için güncel öğe aranır
     const hit = document.getElementById(`seat-${winnerPos}`)?.querySelector(".player-badge") || badge;
     if (!hit) return;

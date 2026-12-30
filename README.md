@@ -4,6 +4,7 @@
 
 - **Süper Kanlı Mod**: 12 ceza + 8 koz. Tüm oyunlar baştan sırayla seçilir, seçen oyuncuya 2x yazılır.
 - **Klasik King**: 12 ceza + 8 koz (oyuncu başına 3 ceza + 2 koz). Her elde kartlar dağıtılır, sırası gelen eline bakıp oyunu seçer. İlk turda (ilk 4 el) koz seçilemez, 2x yoktur.
+- **Çift Ceza**: 12 ceza eli + 8 koz. Seçim akışı Klasik King gibidir, ama her ceza elinde 2 farklı ceza birlikte oynanır (her ceza toplam 4 kez). Ceza kartı atmak zorunluysa en yüksek puanlısı atılır. Kozda el başına 100 puan, 2x yoktur.
 
 Saf HTML/CSS/JavaScript, build adımı yok. Oyuncular arası senkronizasyon Firebase Realtime Database ile yapılıyor.
 
@@ -83,4 +84,4 @@ Kayıtlar yalnızca eklenebilir; oyundan değiştirilemez veya silinemez.
 2. Yeni bir ceza oyunu gerekiyorsa `GAME_TYPES`'a kuralıyla birlikte ekle.
 3. `npm test` — mod tanımı tutarlılık testleri yeni modu otomatik kontrol eder.
 
-Mod lobideki listeye kendiliğinden eklenir. `selection` seçim akışını belirler: `"draft_upfront"` (tüm oyunlar baştan seçilir) veya `"per_hand"` (her elin başında, ele bakarak seçilir).
+Mod lobideki listeye kendiliğinden eklenir. `selection` seçim akışını belirler: `"draft_upfront"` (tüm oyunlar baştan seçilir) veya `"per_hand"` (her elin başında, ele bakarak seçilir). `penaltiesPerHand: 2` ile bir elde iki ceza birlikte oynanır.

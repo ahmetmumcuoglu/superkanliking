@@ -1,7 +1,7 @@
 // =========================================================
 // OYUN SEÇİMİ (DRAFT)
 // Süper Kanlı: ceza ve koz sıralamasının oyuncular tarafından sırayla seçilmesi.
-// Klasik King: her elin başında o elin oyununun ele bakılarak seçilmesi.
+// Klasik King ve Çift Ceza: her elin başında o elin oyununun ele bakılarak seçilmesi.
 // =========================================================
 import { dealCardsAndStartSelection } from "./game.js";
 import { GAME_TYPES, PLAYER_COUNT, TRUMP_GAMES, applyGameChoice, getFirstTrumpHand, getGameChoices, getMode, getTotalHands } from "./rules.js";
@@ -103,27 +103,64 @@ export function openDraftTrumpModal(room) {
   modal.classList.remove("hidden");
 }
 
-// Klasik King: oyuncu kartlarını görürken bu elin oyununu seçer
+// Çift Ceza'da onaylanmadan önce işaretlenen cezalar; ekran yeniden çizilince kaybolmasın diye tutulur
+let picks = { key: null, types: [] };
+
+// Klasik King ve Çift Ceza: oyuncu kartlarını görürken bu elin oyununu seçer
 export function openGameChoiceModal(room) {
   const modal = document.getElementById("selection-modal");
-  const { penaltiesLeft, trumpsLeft, trumpLocked, penalties, trumps } = getGameChoices(room, state.mySeatIndex);
+  const { penaltiesLeft, trumpsLeft, trumpLocked, perHand, penalties, trumps } = getGameChoices(room, state.mySeatIndex);
+  const pairMode = perHand > 1 && penalties.length > 0;
+  const forced = penalties.filter(p => p.forced);
 
   document.getElementById("modal-title").textContent = `Bu elin oyununu seç (${room.handNumber}/${getTotalHands(getMode(room))})`;
   document.getElementById("modal-desc").textContent =
-    `Kalan hakkın: ${penaltiesLeft} ceza, ${trumpsLeft} koz.` + (trumpLocked ? " İlk turda koz seçilemez." : "");
+    `Kalan hakkın: ${penaltiesLeft} ceza${perHand > 1 ? " eli" : ""}, ${trumpsLeft} koz.` +
+    (trumpLocked ? " İlk turda koz seçilemez." : "") +
+    (pairMode ? ` ${perHand} farklı ceza seç${trumps.length ? " veya koz söyle" : ""}.` : "") +
+    (forced.length ? ` Ceza oynarsan zorunlu: ${forced.map(p => p.label).join(", ")}.` : "");
   document.getElementById("modal-history").innerHTML = "";
 
   const optsEl = document.getElementById("modal-options");
   optsEl.innerHTML = "";
-  const addOption = (type, text) => {
+  const addOption = (text, onClick, className = "") => {
     const btn = document.createElement("button");
-    btn.className = "option-btn";
+    btn.className = `option-btn ${className}`;
     btn.textContent = text;
-    btn.onclick = () => chooseGame(type);
+    btn.onclick = onClick;
     optsEl.appendChild(btn);
+    return btn;
   };
-  penalties.forEach(p => addOption(p.type, `${p.label} (Kalan: ${p.left})`));
-  trumps.forEach(t => addOption(t.id, t.label));
+
+  if (pairMode) {
+    const key = `${room.code}#${room.gameNo || 1}#${room.handNumber}#${(room.hands?.[state.mySeatIndex] || []).map(c => c.id)}`;
+    if (picks.key !== key) picks = { key, types: forced.map(p => p.type) };
+
+    penalties.forEach(p => {
+      const selected = picks.types.includes(p.type);
+      const btn = addOption(`${p.label} (Kalan: ${p.left})`, () => {
+        if (selected) picks.types = picks.types.filter(t => t !== p.type);
+        else {
+          // Yer yoksa en eski (zorunlu olmayan) seçimin yerine geçer
+          if (picks.types.length >= perHand) {
+            const oldest = picks.types.find(t => !forced.some(f => f.type === t));
+            picks.types = picks.types.filter(t => t !== oldest);
+          }
+          picks.types = [...picks.types, p.type];
+        }
+        openGameChoiceModal(room);
+      }, selected ? "selected" : "");
+      btn.setAttribute("aria-pressed", String(selected));
+      // Zorunlu ceza çıkarılamaz; tüm yerler zorunluysa başkası da eklenemez
+      btn.disabled = p.forced || forced.length >= perHand;
+    });
+    const ready = picks.types.length === perHand;
+    addOption(ready ? "Bu cezaları oyna" : `${perHand - picks.types.length} ceza daha seç`,
+      () => chooseGame(picks.types.join("+")), "confirm-pair").disabled = !ready;
+  } else {
+    penalties.forEach(p => addOption(`${p.label} (Kalan: ${p.left})`, () => chooseGame(p.type)));
+  }
+  trumps.forEach(t => addOption(t.label, () => chooseGame(t.id)));
 
   modal.classList.remove("hidden");
 }

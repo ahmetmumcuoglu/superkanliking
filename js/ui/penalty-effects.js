@@ -5,7 +5,7 @@
 // - Diğer ceza elleri: kartlar oyuncuya ulaşınca küçük, oyuna özel parçacıklar.
 // Çeşit oda verisinden hesaplanır: herkes aynı efekti görür, veritabanına bir şey yazılmaz.
 // =========================================================
-import { getMode, getTrickWinner, isRifki } from "../rules.js";
+import { getMode, getPenaltyTypes, getTrickWinner, isRifki, splitGameType } from "../rules.js";
 import { state } from "../state.js";
 import { getSeatPosition, renderCardHTML } from "./common.js";
 
@@ -27,7 +27,7 @@ const BURSTS = {
 // SENARYO (saf fonksiyonlar)
 // ---------------------------------------------------------
 export function hasRifki(room, trick = room.trick || []) {
-  return room.currentGame?.type === "rifki" && trick.some(t => isRifki(t.card));
+  return getPenaltyTypes(room.currentGame).includes("rifki") && trick.some(t => isRifki(t.card));
 }
 
 // Rıfkı'lı biten elin özeti; Rıfkı yoksa null
@@ -38,7 +38,8 @@ export function getRifkiScenario(room, trick) {
   const from = trick.find(t => isRifki(t.card)).seat;
   const to = getTrickWinner(trick, game).seat;
   // Aynı oyundaki Rıfkı elleri farklı çeşit alsın diye önceki Rıfkı elleri sayılır
-  const played = (room.scoreboard || []).filter(row => row.gameLabel === game.label).length;
+  const played = (room.scoreboard || []).filter(row =>
+    row.gameType ? splitGameType(row.gameType).includes("rifki") : row.gameLabel === game.label).length;
   const seed = [...String(room.code)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
   return {
     from,
@@ -234,13 +235,12 @@ function glassCracks({ x, y }, duration) {
 // ---------------------------------------------------------
 // DİĞER CEZA ELLERİ
 // ---------------------------------------------------------
-// Efektin büyüklüğü alınan ceza kartı sayısıyla artar
-export function playPenaltyBurst(game, cardCount, point) {
-  const theme = BURSTS[game?.type];
+// Efektin büyüklüğü alınan ceza kartı sayısıyla artar (hit: { type, count })
+export function playPenaltyBurst({ type, count }, point) {
+  const theme = BURSTS[type];
   if (!theme || prefersReducedMotion()) return;
   // El Almaz / Son İki'de elin 4 kartı da gider: kart sayısı büyüklük göstermez
-  const isTrickPenalty = game.type === "last_two" || game.type === "no_tricks";
-  const level = game.type === "last_two" ? 3 : isTrickPenalty ? 1 : cardCount;
+  const level = type === "last_two" ? 3 : type === "no_tricks" ? 1 : count;
   burst(point, { ...theme, count: 6 + level * 7, size: theme.glyph ? 7 : 4, speed: 150 + level * 40 });
   if (level >= 2) shakeTable(2 * level, 260);
 }

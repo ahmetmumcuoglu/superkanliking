@@ -44,6 +44,7 @@ export function fullDeck() {
 //   mustDiscard          Yerdeki renk elde yoksa atılması zorunlu kart
 //   mustPlayUnder        Renge uyarken: elde, yerdeki en büyük karttan küçük (yani eli almayacak)
 //                        bir ceza kartı varsa ceza kartı atmak zorunlu
+//   highestOnly          Zorunlu ceza kartlarından yalnız en yüksek puanlısı atılabilir
 //   showTricksWon        Oyuncu kutusunda "Alınan El" sayısı gösterilir
 //   trickPoints(trick, ctx)  Bir eli alanın aldığı puan; ctx = { points, trickNumber }
 // ---------------------------------------------------------
@@ -95,9 +96,16 @@ export const GAME_TYPES = {
     penaltyCard: isRifki,
     endsWhenTaken: true,
     heartsLeadRestricted: true,
+    highestOnly: true, // çakarken elde K♥ varsa o atılır, yoksa herhangi bir kupa
     mustDiscard: {
       test: isHeart,
-      message: leadSuit => `Elinde ${SUIT_NAMES[leadSuit]} kalmadığı için elindeki Kupa kartıyla çakmalısın!`
+      message: (leadSuit, cards) => cards.some(isRifki)
+        ? `Elinde ${SUIT_NAMES[leadSuit]} kalmadığı için Rıfkı'yı (K♥) çakmalısın!`
+        : `Elinde ${SUIT_NAMES[leadSuit]} kalmadığı için elindeki Kupa kartıyla çakmalısın!`
+    },
+    mustPlayUnder: {
+      test: isRifki,
+      message: () => "Yerde Kupa Ası var, elindeki Rıfkı'yı (K♥) atmalısın!"
     },
     trickPoints: (trick, ctx) => (trick.some(t => isRifki(t.card)) ? ctx.points : 0)
   },
@@ -128,15 +136,67 @@ export const TRUMP_RULES = {
   trickPoints: (trick, ctx) => ctx.points
 };
 
+// Çift Ceza'da iki ceza birlikte oynanır; türü "no_men+no_queens" gibi birleşik yazılır
+export const splitGameType = type => String(type || "").split("+");
+
+// Eldeki ceza oyunları: tek cezada bir, Çift Ceza'da iki tür; kozda boş
+export function getPenaltyTypes(game) {
+  return !game || game.isTrump ? [] : splitGameType(game.type).filter(type => GAME_TYPES[type]);
+}
+
+// Birlikte oynanan cezaların ortak kuralları: her ikisinin kısıtları da geçerlidir.
+// highestOnly: ceza kartı atmak zorunluysa, atılabileceklerin en yüksek puanlısı atılır.
+function combineRules(types) {
+  const parts = types.map(type => GAME_TYPES[type]);
+  const anyTest = tests => card => tests.some(test => test(card));
+  const pick = key => parts.map(p => p[key]).filter(Boolean);
+  const cardTests = pick("penaltyCard");
+  const discards = pick("mustDiscard");
+  const unders = pick("mustPlayUnder");
+  return {
+    penaltyCard: cardTests.length ? anyTest(cardTests) : undefined,
+    trackPenaltyCards: cardTests.length > 0,
+    // El / Son İki cezası sürüyorsa ceza kartları bitse de el sonuna kadar oynanır
+    playsAllTricks: cardTests.length < parts.length,
+    remainingTitle: "Kalan Cezalar",
+    heartsLeadRestricted: parts.some(p => p.heartsLeadRestricted),
+    showTricksWon: parts.some(p => p.showTricksWon),
+    highestOnly: true,
+    mustDiscard: discards.length ? {
+      test: anyTest(discards.map(d => d.test)),
+      message: (leadSuit, cards) => `Elinde ${SUIT_NAMES[leadSuit]} kalmadığı için en yüksek ceza kartını atmalısın: ${cardNames(cards)}`
+    } : undefined,
+    mustPlayUnder: unders.length ? {
+      test: anyTest(unders.map(u => u.test)),
+      message: (leadSuit, cards) => `Yerde daha büyük ${SUIT_NAMES[leadSuit]} var, en yüksek ceza kartını atmalısın: ${cardNames(cards)}`
+    } : undefined
+  };
+}
+
+const cardNames = cards => cards.map(c => `${RANK_LABELS[c.rank] || c.rank}${SUIT_SYMBOLS[c.suit]}`).join(" veya ");
+const combinedRules = new Map();
+
 // Oynanan oyunun (room.currentGame) kurallarını döndürür
 export function getGameRules(game) {
   if (!game) return null;
-  return game.isTrump ? TRUMP_RULES : GAME_TYPES[game.type] || null;
+  if (game.isTrump) return TRUMP_RULES;
+  const types = getPenaltyTypes(game);
+  if (types.length < 2) return GAME_TYPES[types[0]] || null;
+  if (!combinedRules.has(game.type)) combinedRules.set(game.type, combineRules(types));
+  return combinedRules.get(game.type);
 }
 
-// Oyunun puan anahtarı: ceza oyunlarında türü, koz oyunlarında "trump"
-export function getPointsKey(game) {
-  return game.isTrump ? "trump" : game.type;
+// Bir eli (trick) alanın o elden aldığı puan; birlikte oynanan cezalar toplanır
+export function getTrickPoints(trick, game, trickNumber, mode) {
+  if (game.isTrump) return TRUMP_RULES.trickPoints(trick, { points: mode.points.trump, trickNumber });
+  return getPenaltyTypes(game).reduce((sum, type) =>
+    sum + GAME_TYPES[type].trickPoints(trick, { points: mode.points[type], trickNumber }), 0);
+}
+
+// Tek kartın ceza değeri (kart cezası olmayan oyunlar sayılmaz): örn. Kupa + Erkek'te K♥ = 90
+export function getCardPenalty(card, game, mode) {
+  return getPenaltyTypes(game).reduce((sum, type) =>
+    sum + (GAME_TYPES[type].penaltyCard?.(card) ? Math.abs(mode.points[type]) : 0), 0);
 }
 
 // ---------------------------------------------------------
@@ -150,6 +210,7 @@ export function getPointsKey(game) {
 //   trumpHands         Koz oyunu sayısı (draft_upfront'ta sonraki M el)
 //   penaltyQuota       Her ceza oyununun en fazla kaç kez seçilebileceği
 //                      (sıra, seçim penceresindeki sırayı belirler)
+//   penaltiesPerHand   Bir ceza elinde birlikte oynanan farklı ceza sayısı (yoksa 1)
 //   selectorMultiplier Oyunu seçen oyuncunun o oyundaki puan çarpanı
 //   showPositiveTarget Koz ellerinde "+ için kalan koz" göstergesi
 //   points             Ceza oyunlarında kart/el başına puan, kozda el başına puan
@@ -189,6 +250,20 @@ export const MODES = {
     selectorMultiplier: 1,
     showPositiveTarget: true,
     points: STANDARD_POINTS
+  },
+  double_penalty: {
+    id: "double_penalty",
+    label: "Çift Ceza",
+    summary: "12 Ceza eli + 8 Koz. Her ceza elinde 2 farklı ceza birlikte oynanır, koz eli 100 puan",
+    selection: "per_hand",
+    trumpFreeHands: 4,
+    penaltyHands: 12,
+    penaltiesPerHand: 2,
+    trumpHands: 8,
+    penaltyQuota: { no_hearts: 4, no_men: 4, no_queens: 4, rifki: 4, last_two: 4, no_tricks: 4 },
+    selectorMultiplier: 1,
+    showPositiveTarget: true,
+    points: { ...STANDARD_POINTS, trump: 100 }
   }
 };
 
@@ -313,8 +388,11 @@ export function getCardRuleError(room, seatIndex, card) {
     if (rules.mustPlayUnder) {
       const { test, message } = rules.mustPlayUnder;
       const highestOnTable = Math.max(...trick.filter(t => t.card.suit === leadSuit).map(t => t.card.rank));
-      const canGoUnder = myCards.some(c => c.suit === leadSuit && test(c) && c.rank < highestOnTable);
-      if (canGoUnder && !test(card)) return message(leadSuit);
+      const under = myCards.filter(c => c.suit === leadSuit && test(c) && c.rank < highestOnTable);
+      if (rules.highestOnly) {
+        const required = highestPenaltyCards(under, room);
+        if (required.length && !required.some(c => c.id === card.id)) return message(leadSuit, required);
+      } else if (under.length && !test(card)) return message(leadSuit);
     }
     return null;
   }
@@ -330,9 +408,21 @@ export function getCardRuleError(room, seatIndex, card) {
 
   if (rules.mustDiscard) {
     const { test, message } = rules.mustDiscard;
-    if (myCards.some(test) && !test(card)) return message(leadSuit);
+    const forced = myCards.filter(test);
+    if (rules.highestOnly) {
+      const required = highestPenaltyCards(forced, room);
+      if (required.length && !required.some(c => c.id === card.id)) return message(leadSuit, required);
+    } else if (forced.length && !test(card)) return message(leadSuit);
   }
   return null;
+}
+
+// Verilen kartlardan ceza puanı en yüksek olanlar (eşitse hepsi, oyuncu seçer)
+function highestPenaltyCards(cards, room) {
+  const mode = getMode(room);
+  const values = cards.map(c => getCardPenalty(c, room.currentGame, mode));
+  const best = Math.max(...values);
+  return cards.filter((_, i) => values[i] === best);
 }
 
 // Oynanabilir kart vurgusu seçenekleri (her oyuncu kendisi seçer)
@@ -368,9 +458,7 @@ export function computeTrickResult(room, trick) {
   const rules = getGameRules(game) || {};
   const winner = getTrickWinner(trick, game);
 
-  const trickPoints = rules.trickPoints
-    ? rules.trickPoints(trick, { points: mode.points[getPointsKey(game)] || 0, trickNumber: room.trickNumber })
-    : 0;
+  const trickPoints = getTrickPoints(trick, game, room.trickNumber, mode);
 
   const handPoints = [...(room.handPoints || [0, 0, 0, 0])];
   handPoints[winner.seat] += trickPoints;
@@ -400,7 +488,7 @@ export function computeTrickResult(room, trick) {
 
   let endsHand = room.trickNumber >= TRICKS_PER_HAND;
   if (rules.endsWhenTaken && trick.some(t => rules.penaltyCard(t.card))) endsHand = true;
-  if (rules.trackPenaltyCards) {
+  if (rules.trackPenaltyCards && !rules.playsAllTricks) {
     const taken = Object.values(handPenaltyCards).reduce((sum, arr) => sum + arr.length, 0);
     if (taken >= countPenaltyCardsInDeck(rules)) endsHand = true;
   }
@@ -420,13 +508,17 @@ export function countPenaltyCardsInDeck(rules) {
 // Bu elde (trick) alan oyuncuya giden ceza kartları (animasyon için).
 // Ceza kartı olan oyunlarda yalnız o kartlar, El Almaz / Son İki gibi el cezalarında tüm el.
 export function getTrickPenaltyCards(trick, game, trickNumber, mode) {
-  if (!game || game.isTrump) return [];
-  const rules = getGameRules(game);
-  if (!rules) return [];
   const cards = trick.map(t => t.card);
-  if (rules.penaltyCard) return cards.filter(rules.penaltyCard);
-  const pts = rules.trickPoints(trick, { points: mode.points[getPointsKey(game)] || 0, trickNumber });
-  return pts !== 0 ? cards : [];
+  const hits = getTrickPenaltyHits(trick, game, trickNumber, mode);
+  if (hits.some(hit => !GAME_TYPES[hit.type].penaltyCard)) return cards;
+  return cards.filter(c => hits.some(hit => GAME_TYPES[hit.type].penaltyCard(c)));
+}
+
+// Bu elde puan yazdıran cezalar ve kaçar kartla yazdırdıkları: [{ type, count }]
+export function getTrickPenaltyHits(trick, game, trickNumber, mode) {
+  return getPenaltyTypes(game)
+    .filter(type => GAME_TYPES[type].trickPoints(trick, { points: mode.points[type], trickNumber }) !== 0)
+    .map(type => ({ type, count: trick.filter(t => GAME_TYPES[type].penaltyCard?.(t.card) ?? true).length }));
 }
 
 // Henüz kimsenin almadığı ceza kartları ("Kalan ..." listesi için)
@@ -596,33 +688,48 @@ export function buildHandStartFields(room, handNumber, selectorIndex, hands, gam
 
 // Oyuncunun bu elde seçebileceği oyunlar. Kullanılan haklar puan tablosundan sayılır,
 // böylece geri alınan bir elin hakkı da kendiliğinden geri gelir.
+// Çift Ceza'da aynı ceza bir elde iki kez oynanamaz: bir cezanın kalan sayısı kalan ceza eli
+// sayısına eşitse o ceza artık her ceza elinde zorunludur (forced).
 export function getGameChoices(room, seat) {
   const mode = getMode(room);
   const { penaltyPerPlayer, trumpPerPlayer, marks } = getSelectionMarks(room);
   const penaltiesLeft = Math.max(0, penaltyPerPlayer - marks[seat].penalty);
   const trumpsLeft = Math.max(0, trumpPerPlayer - marks[seat].trump);
+  const perHand = mode.penaltiesPerHand || 1;
+  const board = room.scoreboard || [];
+  const penaltyHandsLeft = mode.penaltyHands - board.filter(row => !isTrumpRow(mode, row)).length;
   const trumpLocked = room.handNumber <= (mode.trumpFreeHands || 0);
 
   const penalties = penaltiesLeft === 0 ? [] : Object.entries(mode.penaltyQuota)
     .map(([type, quota]) => ({
       type,
       label: GAME_TYPES[type].label,
-      left: quota - (room.scoreboard || []).filter(row => row.gameType === type).length
+      left: quota - board.filter(row => splitGameType(row.gameType).includes(type)).length
     }))
-    .filter(choice => choice.left > 0);
+    .filter(choice => choice.left > 0)
+    .map(choice => ({ ...choice, forced: perHand > 1 && choice.left >= penaltyHandsLeft }));
   const trumps = trumpsLeft === 0 || trumpLocked ? [] : Object.values(TRUMP_GAMES);
-  return { penaltiesLeft, trumpsLeft, trumpLocked, penalties, trumps };
+  return { penaltiesLeft, trumpsLeft, trumpLocked, perHand, penalties, trumps };
+}
+
+// Seçilen cezalar geçerliyse oyun ({ type, label }), değilse null.
+// Türler hangi sırayla seçilirse seçilsin hep mod tanımındaki sırayla yazılır.
+function buildPenaltyChoice({ perHand, penalties }, types) {
+  const chosen = penalties.filter(p => types.includes(p.type));
+  if (types.length !== perHand || chosen.length !== perHand) return null;
+  if (penalties.some(p => p.forced && !types.includes(p.type))) return null;
+  return { type: chosen.map(p => p.type).join("+"), label: chosen.map(p => p.label).join(" + ") };
 }
 
 // Seçimi uygular ve eli başlatır (yeni oda döndürür); seçim geçersizse veya sıra başkasındaysa null
 export function applyGameChoice(room, seat, type) {
   if (room.status !== "select_game" || Number(room.selectorIndex ?? 0) !== seat) return null;
-  const { penalties, trumps } = getGameChoices(room, seat);
-  const trump = trumps.find(t => t.id === type);
-  const penalty = penalties.find(p => p.type === type);
+  const choices = getGameChoices(room, seat);
+  const trump = choices.trumps.find(t => t.id === type);
+  const penalty = trump ? null : buildPenaltyChoice(choices, splitGameType(type));
   if (!trump && !penalty) return null;
   const game = {
-    type,
+    type: trump ? trump.id : penalty.type,
     label: (trump || penalty).label,
     selectorIndex: seat,
     isTrump: Boolean(trump),
@@ -633,6 +740,12 @@ export function applyGameChoice(room, seat, type) {
 
 const SUMMARY_MS = 2800;            // El sonunda puan tablosunun ekranda kaldığı süre
 const RIFKI_EFFECT_EXTRA_MS = 1700; // Rıfkı finalinin el bittikten sonra süren kısmı
+
+// Rıfkı oynanıyor ve son elden (trick) önce kimse K♥ almamış
+function isRifkiPending(room) {
+  return getPenaltyTypes(room.currentGame).includes("rifki") &&
+    !Object.values(room.handPenaltyCards || {}).some(cards => (cards || []).some(isRifki));
+}
 
 // El bittiğinde yazılacak alanlar (seçen oyuncunun puanı 2x). extraRow puan tablosu satırına eklenir.
 export function buildHandFinishFields(room, rawPoints, extraRow = {}) {
@@ -661,8 +774,8 @@ export function buildHandFinishFields(room, rawPoints, extraRow = {}) {
   } else {
     fields.status = "round_summary";
     fields.nextHandNo = nextHandNo;
-    // Rıfkı elinde puan tablosu, ceza efekti bittikten sonra açılır; süre o kadar uzar
-    fields.summaryUntil = Date.now() + SUMMARY_MS + (game.type === "rifki" ? RIFKI_EFFECT_EXTRA_MS : 0);
+    // Son elde (trick) Rıfkı alındıysa puan tablosu, ceza efekti bittikten sonra açılır; süre o kadar uzar
+    fields.summaryUntil = Date.now() + SUMMARY_MS + (isRifkiPending(room) ? RIFKI_EFFECT_EXTRA_MS : 0);
   }
   return fields;
 }

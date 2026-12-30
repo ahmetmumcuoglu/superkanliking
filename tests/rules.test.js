@@ -14,7 +14,7 @@ describe("Mod tanımları", () => {
   for (const mode of Object.values(MODES)) {
     test(`${mode.id}: tanım kendi içinde tutarlı`, () => {
       const quotaTotal = Object.values(mode.penaltyQuota).reduce((a, b) => a + b, 0);
-      assert.equal(quotaTotal, mode.penaltyHands, "ceza kotaları toplamı ceza eli sayısına eşit olmalı");
+      assert.equal(quotaTotal, mode.penaltyHands * (mode.penaltiesPerHand || 1), "ceza kotaları toplamı ceza eli sayısına eşit olmalı");
       assert.equal(mode.trumpHands % PLAYER_COUNT, 0, "koz eli sayısı oyuncu sayısına bölünebilmeli");
       for (const type of Object.keys(mode.penaltyQuota)) {
         assert.ok(GAME_TYPES[type], `bilinmeyen oyun türü: ${type}`);

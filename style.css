@@ -1123,6 +1123,29 @@ html, body {
   border-color: var(--accent);
 }
 
+.option-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Çift Ceza: işaretlenen cezalar ve onay düğmesi */
+.option-btn.selected,
+.option-btn.selected:disabled {
+  opacity: 1;
+  background: rgba(245, 158, 11, 0.22);
+  border-color: var(--accent);
+  color: #fde68a;
+}
+
+.option-btn.confirm-pair {
+  grid-column: 1 / -1;
+}
+
+.option-btn.confirm-pair:enabled {
+  background: var(--accent);
+  color: #0f172a;
+}
+
 .table-wrapper {
   overflow-x: auto;
 }
