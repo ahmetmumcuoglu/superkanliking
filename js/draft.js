@@ -1,10 +1,12 @@
 // =========================================================
 // OYUN SEÇİMİ (DRAFT)
-// Ceza ve koz sıralamasının oyuncular tarafından sırayla seçilmesi.
+// Süper Kanlı: ceza ve koz sıralamasının oyuncular tarafından sırayla seçilmesi.
+// Klasik King: her elin başında o elin oyununun ele bakılarak seçilmesi.
 // =========================================================
 import { dealCardsAndStartSelection } from "./game.js";
-import { GAME_TYPES, PLAYER_COUNT, TRUMP_GAMES, getFirstTrumpHand, getMode } from "./rules.js";
+import { GAME_TYPES, PLAYER_COUNT, TRUMP_GAMES, applyGameChoice, getFirstTrumpHand, getGameChoices, getMode, getTotalHands } from "./rules.js";
 import { state } from "./state.js";
+import { showToast } from "./ui/common.js";
 
 export function openDraftPenaltyModal(room) {
   const modal = document.getElementById("selection-modal");
@@ -101,3 +103,43 @@ export function openDraftTrumpModal(room) {
   modal.classList.remove("hidden");
 }
 
+// Klasik King: oyuncu kartlarını görürken bu elin oyununu seçer
+export function openGameChoiceModal(room) {
+  const modal = document.getElementById("selection-modal");
+  const { penaltiesLeft, trumpsLeft, trumpLocked, penalties, trumps } = getGameChoices(room, state.mySeatIndex);
+
+  document.getElementById("modal-title").textContent = `Bu elin oyununu seç (${room.handNumber}/${getTotalHands(getMode(room))})`;
+  document.getElementById("modal-desc").textContent =
+    `Kalan hakkın: ${penaltiesLeft} ceza, ${trumpsLeft} koz.` + (trumpLocked ? " İlk turda koz seçilemez." : "");
+  document.getElementById("modal-history").innerHTML = "";
+
+  const optsEl = document.getElementById("modal-options");
+  optsEl.innerHTML = "";
+  const addOption = (type, text) => {
+    const btn = document.createElement("button");
+    btn.className = "option-btn";
+    btn.textContent = text;
+    btn.onclick = () => chooseGame(type);
+    optsEl.appendChild(btn);
+  };
+  penalties.forEach(p => addOption(p.type, `${p.label} (Kalan: ${p.left})`));
+  trumps.forEach(t => addOption(t.id, t.label));
+
+  modal.classList.remove("hidden");
+}
+
+export async function chooseGame(type) {
+  const seat = state.mySeatIndex;
+  const handNumber = state.currentRoomData?.handNumber;
+  try {
+    // Transaction: çift dokunuş veya aynı anda yapılan geri alma eli bozmaz
+    await state.roomRef.transaction(room => {
+      if (!room) return room;
+      if (room.handNumber !== handNumber) return; // iptal
+      return applyGameChoice(room, seat, type) || undefined;
+    });
+  } catch (err) {
+    console.error(err);
+    showToast("Oyun seçilemedi, bağlantını kontrol edip tekrar dene.");
+  }
+}

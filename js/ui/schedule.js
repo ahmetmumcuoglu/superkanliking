@@ -63,6 +63,7 @@ export function getSchedule(room) {
 export function getCurrentGameText(room) {
   const players = room.players || {};
   const game = room.currentGame;
+  if (room.status === "select_game") return `${players[room.selectorIndex ?? 0]?.name || "?"} oyun seçiyor`;
   if (!game) return "Seçim Aşaması";
 
   const name = players[game.selectorIndex]?.name || "";

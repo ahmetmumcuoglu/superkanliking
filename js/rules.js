@@ -142,15 +142,28 @@ export function getPointsKey(game) {
 // ---------------------------------------------------------
 // MODLAR
 //   selection          Oyun seçim akışı. "draft_upfront": önce tüm cezalar,
-//                      sonra tüm kozlar oyun başında sırayla seçilir
-//   penaltyHands       Ceza oyunu sayısı (ilk N el)
-//   trumpHands         Koz oyunu sayısı (sonraki M el)
+//                      sonra tüm kozlar oyun başında sırayla seçilir.
+//                      "per_hand": kartlar dağıtılır, sırası gelen oyuncu eline bakıp
+//                      o elin oyununu seçer; ceza ve koz elleri karışık gidebilir
+//   trumpFreeHands     (per_hand) Koz seçilemeyen ilk el sayısı
+//   penaltyHands       Ceza oyunu sayısı (draft_upfront'ta ilk N el)
+//   trumpHands         Koz oyunu sayısı (draft_upfront'ta sonraki M el)
 //   penaltyQuota       Her ceza oyununun en fazla kaç kez seçilebileceği
 //                      (sıra, seçim penceresindeki sırayı belirler)
 //   selectorMultiplier Oyunu seçen oyuncunun o oyundaki puan çarpanı
 //   showPositiveTarget Koz ellerinde "+ için kalan koz" göstergesi
 //   points             Ceza oyunlarında kart/el başına puan, kozda el başına puan
 // ---------------------------------------------------------
+const STANDARD_POINTS = {
+  no_hearts: -30,  // kupa başına
+  no_men: -60,     // erkek başına
+  no_queens: -100, // kız başına
+  rifki: -320,
+  last_two: -180,  // son iki elin her biri
+  no_tricks: -50,  // el başına
+  trump: 50        // koz oyununda el başına
+};
+
 export const MODES = {
   super_bloody: {
     id: "super_bloody",
@@ -162,15 +175,20 @@ export const MODES = {
     penaltyQuota: { no_hearts: 2, no_men: 2, no_queens: 2, rifki: 2, last_two: 2, no_tricks: 2 },
     selectorMultiplier: 2,
     showPositiveTarget: true,
-    points: {
-      no_hearts: -30,  // kupa başına
-      no_men: -60,     // erkek başına
-      no_queens: -100, // kız başına
-      rifki: -320,
-      last_two: -180,  // son iki elin her biri
-      no_tricks: -50,  // el başına
-      trump: 50        // koz oyununda el başına
-    }
+    points: STANDARD_POINTS
+  },
+  classic: {
+    id: "classic",
+    label: "Klasik King",
+    summary: "12 Ceza + 8 Koz, her elin oyununu sırası gelen eline bakıp seçer, 2x yok",
+    selection: "per_hand",
+    trumpFreeHands: 4, // ilk tur koz yok
+    penaltyHands: 12,
+    trumpHands: 8,
+    penaltyQuota: { no_hearts: 2, no_men: 2, no_queens: 2, rifki: 2, last_two: 2, no_tricks: 2 },
+    selectorMultiplier: 1,
+    showPositiveTarget: true,
+    points: STANDARD_POINTS
   }
 };
 
@@ -184,12 +202,28 @@ export function getTotalHands(mode) {
   return mode.penaltyHands + mode.trumpHands;
 }
 
+export function isPerHandSelection(mode) {
+  return mode.selection === "per_hand";
+}
+
+// Oyuncular tamamlanınca odanın geçeceği ilk aşama
+export function getStartStatus(mode) {
+  return isPerHandSelection(mode) ? "select_game" : "draft_penalties";
+}
+
+// getFirstTrumpHand / isTrumpHand yalnızca sırası baştan belli (draft_upfront) modlar içindir;
+// oynanmış bir elin türü için isTrumpRow kullanılır
 export function getFirstTrumpHand(mode) {
   return mode.penaltyHands + 1;
 }
 
 export function isTrumpHand(mode, handNumber) {
   return handNumber > mode.penaltyHands;
+}
+
+// Puan tablosu satırı koz eli mi (isTrump alanı olmayan eski satırlarda el numarasına bakılır)
+export function isTrumpRow(mode, row) {
+  return row.isTrump ?? isTrumpHand(mode, row.handNo);
 }
 
 // ---------------------------------------------------------
@@ -469,7 +503,7 @@ export function buildNewGameRoom(room, hands, random = Math.random) {
     code: room.code,
     mode: getMode(room).id,
     gameNo: (room.gameNo || 1) + 1,
-    status: "draft_penalties",
+    status: getStartStatus(getMode(room)),
     players: shuffleSeats(room.players, random),
     handNumber: 1,
     dealerIndex: 0,
@@ -511,23 +545,90 @@ export function dealHands() {
 // önceden yapılan taslak seçimler (Süper Kanlı) el başlayana kadar sayılmaz.
 export function getSelectionMarks(room) {
   const mode = getMode(room);
-  const started = new Map(); // handNo -> selectorIndex
-  (room.scoreboard || []).forEach(row => started.set(row.handNo, row.selectorIndex));
+  const started = new Map(); // handNo -> { seat, isTrump }
+  (room.scoreboard || []).forEach(row => started.set(row.handNo, { seat: row.selectorIndex, isTrump: isTrumpRow(mode, row) }));
   const game = room.currentGame;
   if (room.status === "playing" && game && game.selectorIndex != null && !started.has(room.handNumber)) {
-    started.set(room.handNumber, game.selectorIndex);
+    started.set(room.handNumber, { seat: game.selectorIndex, isTrump: Boolean(game.isTrump) });
   }
 
   const marks = Array.from({ length: PLAYER_COUNT }, () => ({ penalty: 0, trump: 0 }));
-  started.forEach((seat, handNo) => {
+  started.forEach(({ seat, isTrump }) => {
     if (seat == null || !marks[seat]) return;
-    marks[seat][isTrumpHand(mode, handNo) ? "trump" : "penalty"]++;
+    marks[seat][isTrump ? "trump" : "penalty"]++;
   });
   return {
     penaltyPerPlayer: mode.penaltyHands / PLAYER_COUNT,
     trumpPerPlayer: mode.trumpHands / PLAYER_COUNT,
     marks
   };
+}
+
+// ---------------------------------------------------------
+// EL BAŞLANGICI & EL BAŞINDA OYUN SEÇİMİ
+// ---------------------------------------------------------
+// Yeni elin alanları. game verilmezse kartlar dağıtılır ve oyunu selectorIndex'in seçmesi beklenir.
+export function buildHandStartFields(room, handNumber, selectorIndex, hands, game = null) {
+  return {
+    status: game ? "playing" : "select_game",
+    handNumber,
+    selectorIndex,
+    turnIndex: game ? selectorIndex : null,
+    currentGame: game,
+    hands,
+    trick: [],
+    lastTrick: null,
+    trickNumber: 1,
+    heartBroken: false,
+    trumpBroken: false,
+    handPoints: [0, 0, 0, 0],
+    handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
+    tricksWon: [0, 0, 0, 0],
+    // "+ için koz" her koz elinin başında puan tablosundan yeniden hesaplanır; el içinde alınan
+    // her elle düşer. Böylece elle bitirilen (Eli Bitir) eller de bir sonraki elde doğru yansır.
+    remainingToPositive: [0, 1, 2, 3].map(seat => (game?.isTrump ? getInitialTricksToPositive(room, seat) : 0)),
+    nextHandNo: null,
+    summaryUntil: null,
+    claim: null,
+    openHands: null
+  };
+}
+
+// Oyuncunun bu elde seçebileceği oyunlar. Kullanılan haklar puan tablosundan sayılır,
+// böylece geri alınan bir elin hakkı da kendiliğinden geri gelir.
+export function getGameChoices(room, seat) {
+  const mode = getMode(room);
+  const { penaltyPerPlayer, trumpPerPlayer, marks } = getSelectionMarks(room);
+  const penaltiesLeft = Math.max(0, penaltyPerPlayer - marks[seat].penalty);
+  const trumpsLeft = Math.max(0, trumpPerPlayer - marks[seat].trump);
+  const trumpLocked = room.handNumber <= (mode.trumpFreeHands || 0);
+
+  const penalties = penaltiesLeft === 0 ? [] : Object.entries(mode.penaltyQuota)
+    .map(([type, quota]) => ({
+      type,
+      label: GAME_TYPES[type].label,
+      left: quota - (room.scoreboard || []).filter(row => row.gameType === type).length
+    }))
+    .filter(choice => choice.left > 0);
+  const trumps = trumpsLeft === 0 || trumpLocked ? [] : Object.values(TRUMP_GAMES);
+  return { penaltiesLeft, trumpsLeft, trumpLocked, penalties, trumps };
+}
+
+// Seçimi uygular ve eli başlatır (yeni oda döndürür); seçim geçersizse veya sıra başkasındaysa null
+export function applyGameChoice(room, seat, type) {
+  if (room.status !== "select_game" || Number(room.selectorIndex ?? 0) !== seat) return null;
+  const { penalties, trumps } = getGameChoices(room, seat);
+  const trump = trumps.find(t => t.id === type);
+  const penalty = penalties.find(p => p.type === type);
+  if (!trump && !penalty) return null;
+  const game = {
+    type,
+    label: (trump || penalty).label,
+    selectorIndex: seat,
+    isTrump: Boolean(trump),
+    trumpSuit: trump ? trump.suit : null
+  };
+  return { ...room, ...buildHandStartFields(room, room.handNumber, seat, room.hands, game) };
 }
 
 const SUMMARY_MS = 2800;            // El sonunda puan tablosunun ekranda kaldığı süre
@@ -544,6 +645,8 @@ export function buildHandFinishFields(room, rawPoints, extraRow = {}) {
   scoreboard.push({
     handNo: room.handNumber,
     gameLabel: game.label,
+    gameType: game.type,
+    isTrump: Boolean(game.isTrump),
     selectorIndex: game.selectorIndex,
     is2x: mult > 1,
     points: finalPoints,

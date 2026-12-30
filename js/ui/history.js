@@ -3,6 +3,7 @@
 // Kim kaç kez kazandı tablosu ve biten oyunların listesi.
 // =========================================================
 import { db } from "../firebase.js";
+import { MODES } from "../rules.js";
 import { getPlayerStats, getWinnerSeats, sortHistory } from "../history.js";
 
 const escapeHTML = text => String(text).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
@@ -27,7 +28,7 @@ export function renderHistoryHTML(records) {
     const order = [0, 1, 2, 3].sort((a, b) => record.totals[b] - record.totals[a]);
     return `
       <li class="history-game">
-        <div class="history-meta">${formatDate(record.finishedAt)} · Oda ${escapeHTML(record.code)}</div>
+        <div class="history-meta">${formatDate(record.finishedAt)} · Oda ${escapeHTML(record.code)}${MODES[record.mode] ? ` · ${MODES[record.mode].label}` : ""}</div>
         <div class="history-scores">
           ${order.map(i => `<span class="${winners.includes(i) ? "winner" : ""}">${winners.includes(i) ? "🏆 " : ""}${escapeHTML(record.players[i])} <strong>${Number(record.totals[i])}</strong></span>`).join("")}
         </div>

@@ -1014,6 +1014,24 @@ html, body {
   z-index: 50;
 }
 
+/* El başında oyun seçimi: pencere üstte durur, oyuncunun eli ve üst bar açık kalır */
+.modal.beside-hand {
+  --top-gap: 64px;
+  background: none;
+  align-items: flex-start;
+  padding-top: var(--top-gap);
+  pointer-events: none;
+}
+
+.modal.beside-hand .modal-content {
+  pointer-events: auto;
+  max-height: calc(100dvh - var(--top-gap) - var(--card-h) - 50px);
+}
+
+.modal.beside-hand .modal-options {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 .modal-content {
   width: 100%;
   max-width: 540px;
@@ -1299,6 +1317,11 @@ html, body {
 
   .modal-options {
     grid-template-columns: 1fr;
+  }
+
+  /* Üst bar dar ekranda iki-üç satıra iner */
+  .modal.beside-hand {
+    --top-gap: 118px;
   }
 
   .remaining-penalties-bar {

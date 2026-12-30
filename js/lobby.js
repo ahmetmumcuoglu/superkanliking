@@ -19,10 +19,27 @@ async function pickFreeRoomCode() {
   return null;
 }
 
+// Mod seçimi: seçenekler ve açıklama MODES'tan gelir, son seçim tarayıcıda saklanır
+function initModeSelect() {
+  const select = document.getElementById("mode-select");
+  const note = document.getElementById("mode-note");
+  select.innerHTML = Object.values(MODES).map(m => `<option value="${m.id}">${m.label}</option>`).join("");
+  const saved = localStorage.getItem("gameMode");
+  select.value = MODES[saved] ? saved : DEFAULT_MODE_ID;
+  const showNote = () => { note.textContent = MODES[select.value].summary; };
+  select.addEventListener("change", () => {
+    localStorage.setItem("gameMode", select.value);
+    showNote();
+  });
+  showNote();
+}
+
 export function initLobby() {
+  initModeSelect();
+
   document.getElementById("btn-create-room").addEventListener("click", async () => {
     const name = document.getElementById("player-name").value.trim();
-    const mode = DEFAULT_MODE_ID;
+    const mode = document.getElementById("mode-select").value;
     if (!name) return showToast("Lütfen oyuncu adını gir.");
 
     const code = await pickFreeRoomCode();

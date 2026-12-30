@@ -2,7 +2,7 @@
 // OYUN AKIŞI
 // Oda durumuna tepki, dağıtım, kart atma, el toplama ve ön hamle.
 // =========================================================
-import { buildHandFinishFields, computeTrickResult, dealHands, getFirstTrumpHand, getInitialTricksToPositive, findSeatByName, getMode, isTrumpHand, isTrumpPlayed, shuffleSeats, validateCardPlay } from "./rules.js";
+import { buildHandFinishFields, buildHandStartFields, computeTrickResult, dealHands, getFirstTrumpHand, findSeatByName, getMode, getStartStatus, isPerHandSelection, isTrumpHand, isTrumpPlayed, shuffleSeats, validateCardPlay } from "./rules.js";
 import { saveFinishedGame } from "./history.js";
 import { state } from "./state.js";
 import { buildUndoFields, handleUndoNotice } from "./undo.js";
@@ -65,7 +65,7 @@ export async function handleRoomUpdate(room) {
         return {
           ...r,
           players: shuffleSeats(r.players),
-          status: "draft_penalties",
+          status: getStartStatus(getMode(r)),
           selectorIndex: 0,
           hands,
           trick: [],
@@ -93,9 +93,10 @@ export async function handleRoomUpdate(room) {
         if (!latest || latest.status !== "round_summary") return;
 
         const targetHandNo = latest.nextHandNo;
-        const firstTrumpHand = getFirstTrumpHand(getMode(latest));
+        const mode = getMode(latest);
+        const firstTrumpHand = getFirstTrumpHand(mode);
 
-        if (targetHandNo === firstTrumpHand) {
+        if (!isPerHandSelection(mode) && targetHandNo === firstTrumpHand) {
           await state.roomRef.update({
             handNumber: firstTrumpHand,
             status: "draft_trumps",
@@ -129,73 +130,25 @@ export async function dealCardsAndStartSelection(room, handNumber, selectorIndex
   const mode = getMode(room);
   const hands = dealHands();
 
-  if (!isTrumpHand(mode, handNumber)) {
-    const planned = (room.plannedPenalties || [])[handNumber - 1];
-    await state.roomRef.update({
-      status: "playing",
-      handNumber,
-      selectorIndex: planned.selectorIndex,
-      turnIndex: planned.selectorIndex,
-      currentGame: {
-        type: planned.type,
-        label: planned.label,
-        selectorIndex: planned.selectorIndex,
-        isTrump: false,
-        trumpSuit: null
-      },
-      hands,
-      trick: [],
-      lastTrick: null,
-      trickNumber: 1,
-      heartBroken: false,
-      trumpBroken: false,
-      handPoints: [0, 0, 0, 0],
-      handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
-      tricksWon: [0, 0, 0, 0],
-      remainingToPositive: [0, 0, 0, 0],
-      nextHandNo: null,
-      summaryUntil: null,
-      claim: null,
-      openHands: null
-    });
+  // Klasik King: kartlar dağıtılır, sırası gelen oyuncu eline bakıp oyunu seçer
+  if (isPerHandSelection(mode)) {
+    await state.roomRef.update(buildHandStartFields(room, handNumber, selectorIndex, hands));
     return;
   }
 
-  const firstTrumpHand = getFirstTrumpHand(mode);
-  const planned = (room.plannedTrumps || [])[handNumber - firstTrumpHand];
-  // "+ için koz" her koz elinin başında puan tablosundan yeniden hesaplanır; el içinde alınan
-  // her elle düşer. Böylece elle bitirilen (Eli Bitir) eller de bir sonraki elde doğru yansır.
-  const initialRemaining = [0, 1, 2, 3].map(idx => getInitialTricksToPositive(room, idx));
-
-  await state.roomRef.update({
-    status: "playing",
-    handNumber,
+  const isTrump = isTrumpHand(mode, handNumber);
+  const planned = isTrump
+    ? (room.plannedTrumps || [])[handNumber - getFirstTrumpHand(mode)]
+    : (room.plannedPenalties || [])[handNumber - 1];
+  const game = {
+    type: planned.type,
+    label: planned.label,
     selectorIndex: planned.selectorIndex,
-    turnIndex: planned.selectorIndex,
-    currentGame: {
-      type: planned.type,
-      label: planned.label,
-      selectorIndex: planned.selectorIndex,
-      isTrump: true,
-      trumpSuit: planned.suit
-    },
-    hands,
-    trick: [],
-    lastTrick: null,
-    trickNumber: 1,
-    heartBroken: false,
-    trumpBroken: false,
-    handPoints: [0, 0, 0, 0],
-    handPenaltyCards: { 0: [], 1: [], 2: [], 3: [] },
-    tricksWon: [0, 0, 0, 0],
-    remainingToPositive: initialRemaining,
-    nextHandNo: null,
-    summaryUntil: null,
-    claim: null,
-    openHands: null
-  });
+    isTrump,
+    trumpSuit: isTrump ? planned.suit : null
+  };
+  await state.roomRef.update(buildHandStartFields(room, handNumber, planned.selectorIndex, hands, game));
 }
-
 
 const TABLE_CHANGED = "Masa bu arada değişti, kartın elinde kaldı.";
 

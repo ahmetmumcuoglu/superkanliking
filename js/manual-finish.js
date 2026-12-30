@@ -33,7 +33,7 @@ export function openManualFinishModal() {
 
   document.getElementById("manual-finish-desc").textContent =
     `${room.handNumber}. el — ${game?.label || ""}. Her oyuncunun bu elden alacağı puanı girin ` +
-    `(seçen oyuncunun ${mult}x'i dahil, son hali). Kutular şu ana kadarki puanlarla dolduruldu. ` +
+    `(${mult > 1 ? `seçen oyuncunun ${mult}x'i dahil, ` : ""}son hali). Kutular şu ana kadarki puanlarla dolduruldu. ` +
     `Kaydedince el bitip puan tablosuna yazılır ve sıradaki el başlar.`;
 
   document.getElementById("manual-finish-inputs").innerHTML = [0, 1, 2, 3].map(i => {
@@ -41,7 +41,7 @@ export function openManualFinishModal() {
     const value = (handPoints[i] || 0) * (isSelector ? mult : 1);
     return `
       <div>
-        <label for="manual-pts-${i}">${players[i]?.name || `Oyuncu ${i + 1}`}${isSelector ? ` (seçen, ${mult}x)` : ""}</label>
+        <label for="manual-pts-${i}">${players[i]?.name || `Oyuncu ${i + 1}`}${isSelector ? ` (seçen${mult > 1 ? `, ${mult}x` : ""})` : ""}</label>
         <input type="number" id="manual-pts-${i}" step="10" value="${value}" />
       </div>
     `;
@@ -76,6 +76,8 @@ export async function confirmManualFinish() {
       scoreboard.push({
         handNo: room.handNumber,
         gameLabel: game.label || "?",
+        gameType: game.type || null,
+        isTrump: Boolean(game.isTrump),
         selectorIndex: game.selectorIndex ?? null,
         is2x: mode.selectorMultiplier > 1,
         manual: true,

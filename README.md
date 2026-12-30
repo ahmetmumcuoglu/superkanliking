@@ -1,6 +1,9 @@
 # King Online
 
-4 kişilik, oda kodlu online King kart oyunu. Şu an **Süper Kanlı Mod** (12 ceza + 8 koz, seçen oyuncuya 2x) oynanıyor.
+4 kişilik, oda kodlu online King kart oyunu. Oda kurarken mod seçilir:
+
+- **Süper Kanlı Mod**: 12 ceza + 8 koz. Tüm oyunlar baştan sırayla seçilir, seçen oyuncuya 2x yazılır.
+- **Klasik King**: 12 ceza + 8 koz (oyuncu başına 3 ceza + 2 koz). Her elde kartlar dağıtılır, sırası gelen eline bakıp oyunu seçer. İlk turda (ilk 4 el) koz seçilemez, 2x yoktur.
 
 Saf HTML/CSS/JavaScript, build adımı yok. Oyuncular arası senkronizasyon Firebase Realtime Database ile yapılıyor.
 
@@ -40,7 +43,7 @@ js/
   firebase.js         Firebase bağlantısı
   lobby.js            Oda kurma / katılma / bağlanma
   game.js             Oyun akışı: dağıtım, kart atma, el toplama, ön hamle
-  draft.js            Ceza ve koz sıralamasının seçimi
+  draft.js            Oyun seçimi: baştan sıralama veya el başında seçim
   claim.js            Koz ellerinde eli açma ve oylama
   history.js          Biten oyunların kaydı ve galibiyet sayıları
   new-game.js         Biten oyundan sonra aynı odada yeni oyun
@@ -80,4 +83,4 @@ Kayıtlar yalnızca eklenebilir; oyundan değiştirilemez veya silinemez.
 2. Yeni bir ceza oyunu gerekiyorsa `GAME_TYPES`'a kuralıyla birlikte ekle.
 3. `npm test` — mod tanımı tutarlılık testleri yeni modu otomatik kontrol eder.
 
-Lobide mod seçimi ve "her elin başında seçim" akışı henüz yok (şu an tüm cezalar ve kozlar oyun başında seçiliyor: `selection: "draft_upfront"`).
+Mod lobideki listeye kendiliğinden eklenir. `selection` seçim akışını belirler: `"draft_upfront"` (tüm oyunlar baştan seçilir) veya `"per_hand"` (her elin başında, ele bakarak seçilir).

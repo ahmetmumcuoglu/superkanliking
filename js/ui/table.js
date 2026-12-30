@@ -3,7 +3,7 @@
 // Masa, oyuncu kutuları, kalan cezalar, sıralı oyun listesi ve durum şeridi.
 // =========================================================
 import { updateClaimUI } from "../claim.js";
-import { openDraftPenaltyModal, openDraftTrumpModal } from "../draft.js";
+import { openDraftPenaltyModal, openDraftTrumpModal, openGameChoiceModal } from "../draft.js";
 import { handleCardClick } from "../game.js";
 import { updateManualFinishUI } from "../manual-finish.js";
 import { updateNewGameButton } from "../new-game.js";
@@ -11,7 +11,7 @@ import { RANK_LABELS, SUIT_SYMBOLS, getFirstTrumpHand, getGameRules, getMode, ge
 import { state } from "../state.js";
 import { updateUndoUI } from "../undo.js";
 import { flyingPenaltyIds, flyingTrick, trackCompletedTrick } from "./animations.js";
-import { getSeatMap, renderCardHTML } from "./common.js";
+import { getSeatMap, renderCardHTML, showToast } from "./common.js";
 import { isRifkiFinaleActive, trackRifkiSlam } from "./penalty-effects.js";
 import { renderGameSchedule } from "./schedule.js";
 import { isHandOpen, renderOpponentHand } from "./hand-fan.js";
@@ -141,7 +141,7 @@ export function renderGameUI(room) {
   const completedTrickFaded = trackCompletedTrick(room);
 
   // Sırası gelen oyuncu: oyunda kart atacak olan, seçim aşamasında seçimi yapacak olan
-  const isDrafting = room.status === "draft_penalties" || room.status === "draft_trumps";
+  const isDrafting = room.status === "draft_penalties" || room.status === "draft_trumps" || room.status === "select_game";
   const activeSeat = room.status === "playing" ? room.turnIndex
     : isDrafting ? Number(room.selectorIndex ?? 0) : null;
   // Oyuncu başka sekmedeyken sıra ona gelirse sekme başlığı yanıp söner
@@ -251,6 +251,7 @@ export function renderGameUI(room) {
 }
 
 let wasFinished = false;
+let lastPhase = {}; // Bir önceki çizimdeki aşama: { status, handNumber }
 
 export function updateModals(room) {
   const modal = document.getElementById("selection-modal");
@@ -263,6 +264,23 @@ export function updateModals(room) {
     stopWinAnimation();
   }
   wasFinished = room.status === "finished";
+
+  const previous = lastPhase;
+  lastPhase = { status: room.status, handNumber: room.handNumber };
+  // Seçim penceresi eli kapatmaz: oyuncu kartlarına bakarak karar verir
+  modal.classList.toggle("beside-hand", room.status === "select_game");
+  if (room.status === "select_game") {
+    // Yeni el dağıtıldı: önceki elin puan tablosu kapanır (sonra butondan yine açılabilir)
+    if (previous.status !== "select_game") scoreboardModal.classList.add("hidden");
+    if (Number(room.selectorIndex ?? 0) === Number(state.mySeatIndex)) openGameChoiceModal(room);
+    else modal.classList.add("hidden");
+    return;
+  }
+  // Seçim yapıldı: diğer oyunculara duyurulur
+  if (previous.status === "select_game" && room.status === "playing" && previous.handNumber === room.handNumber &&
+      room.currentGame.selectorIndex !== state.mySeatIndex) {
+    showToast(`${room.players?.[room.currentGame.selectorIndex]?.name || "?"} seçti: ${room.currentGame.label}`);
+  }
 
   if (room.status === "round_summary") {
     modal.classList.add("hidden");

@@ -1,7 +1,7 @@
 // 9. PUAN TABLOSU POP-UP
 // =========================================================
 // Puan tablosu butonlarını bağlar
-import { getMode, getSelectionMarks, isTrumpHand } from "../rules.js";
+import { getMode, getSelectionMarks, isTrumpRow } from "../rules.js";
 import { state } from "../state.js";
 import { renderSelectionMarksHTML } from "./common.js";
 
@@ -25,8 +25,8 @@ export function renderScoreboard(room) {
   const mode = getMode(room);
   const { penaltyPerPlayer, trumpPerPlayer, marks } = getSelectionMarks(room);
 
-  const penaltyRows = board.filter(row => !isTrumpHand(mode, row.handNo));
-  const trumpRows = board.filter(row => isTrumpHand(mode, row.handNo));
+  const penaltyRows = board.filter(row => !isTrumpRow(mode, row));
+  const trumpRows = board.filter(row => isTrumpRow(mode, row));
   const sum = rows => [0, 1, 2, 3].map(i => rows.reduce((t, row) => t + (row.points?.[i] || 0), 0));
   const penaltyTotals = sum(penaltyRows);
   const trumpTotals = sum(trumpRows);
