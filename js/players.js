@@ -6,10 +6,10 @@
 //   aliases  Oyunlarda kullandığı diğer adlar (büyük/küçük harf fark etmez)
 // =========================================================
 export const PLAYERS = [
-  { name: "Selim", nick: "DocTroia", photo: null, aliases: [] },
-  { name: "Celal", nick: "MoFo", photo: null, aliases: [] },
-  { name: "Ahmet", nick: "Mandalina", photo: null, aliases: ["Mandalina", "Menemen"] },
-  { name: "Gökçe", nick: "Karpuz", photo: null, aliases: ["gg", "gokce", "Karpuz", "karpuzz"] }
+  { name: "Selim", nick: "DocTroia", photo: "photos/selim.jpg", aliases: [] },
+  { name: "Celal", nick: "MoFo", photo: "photos/celal.jpg", aliases: [] },
+  { name: "Ahmet", nick: "Mandalina", photo: "photos/ahmet.jpg", aliases: ["Mandalina", "Menemen"] },
+  { name: "Gökçe", nick: "Karpuz", photo: "photos/gokce.jpg", aliases: ["gg", "gokce", "Karpuz", "karpuzz"] }
 ];
 
 const normalize = name => name.trim().toLocaleLowerCase("tr");
